@@ -1,0 +1,309 @@
+% Measuring the Information Value of ERCOT's 60-Day Disclosure Lag
+% Section structure matches the required template exactly. If the instructor's
+% LaTeX template arrives, the section bodies transfer across unchanged.
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,booktabs,amsmath,amssymb,geometry}
+\usepackage[round,authoryear]{natbib}
+\usepackage{hyperref}
+\geometry{margin=1in}
+\hypersetup{colorlinks=true, linkcolor=black, citecolor=black, urlcolor=blue}
+
+\title{Measuring the Information Value of ERCOT's 60-Day Disclosure Lag}
+\author{%
+  Evan Burdett\\
+  Auburn University\\
+  \texttt{<email>}
+  \and
+  Aubrey Foote\\
+  Auburn University\\
+  \texttt{<email>}
+}
+\date{December 10, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The Electric Reliability Council of Texas (ERCOT) withholds unit-level market data --
+generator offer curves, telemetry and dispatch detail -- and publishes it sixty days
+after the fact. We ask how much short-horizon predictive value sits behind that delay.
+We frame the question as a four-tier ablation: predict whether ERCOT's Operating Reserve
+Demand Curve (ORDC) scarcity price adder will exceed a threshold thirty minutes ahead,
+using (T0) public price and demand data, (T1) T0 plus public operational detail such as
+reserve levels, (T2) T1 plus the confidential disclosure data used as though it were
+instantaneous, and (T3) T1 plus the same confidential features lagged sixty days. The
+tiers differ only in information: features, splits, tuning budget and seeds are
+identical. \textbf{[HEADLINE RESULT AND INTERVAL -- fill from Stage B.]} Two findings
+qualify any such number and are reported alongside it: the confidential data does not
+measurably improve on public data that already contains reserve levels, and no tier beats
+a trivial persistence rule on our test window. A practical by-product of the study is a
+measurement of ERCOT's own data retention: the confidential archive is far deeper and
+easier to obtain than the public real-time series it must be compared against.
+\end{abstract}
+
+\section{Introduction}
+
+Electricity cannot be stored cheaply at grid scale, so supply must match demand second by
+second. ERCOT, which operates the grid and wholesale market for most of Texas, maintains
+that balance by running a Security-Constrained Economic Dispatch (SCED) every few minutes:
+each generator submits an \emph{offer curve} stating how much power it will sell at what
+price, and ERCOT selects the cheapest feasible combination that meets demand.
+
+When spare capacity runs short, energy prices alone do not give generators enough reason
+to be available. ERCOT therefore adds a \emph{scarcity adder} on top of the energy price,
+computed from an Operating Reserve Demand Curve that maps the level of operating reserves
+to a price premium. The online component of that adder, which ERCOT publishes as
+\texttt{RTORPA}, is the target of this study. Scarcity pricing of this kind is the main
+mechanism by which an energy-only market such as ERCOT's signals that capacity is needed,
+and it is where the largest and most consequential price movements occur.
+
+Offer curves are commercially sensitive. ERCOT keeps them confidential and republishes
+them in full sixty days later, in what it calls the 60-Day SCED Disclosure. Market
+participants therefore operate under an asymmetry that is unusual among forecasting
+problems: everyone eventually sees the data, but only after it could have been acted on.
+This creates a clean question. \textbf{How much short-horizon predictive value is sitting
+behind that sixty-day delay?}
+
+We answer it with a nested ablation over four information tiers, described in
+Section~\ref{sec:method}. Three differences between tiers carry the argument:
+$\mathrm{T2}-\mathrm{T0}$ is what the hidden information is worth in principle,
+$\mathrm{T3}-\mathrm{T0}$ is what a participant can actually capture today from public
+archives, and $\mathrm{T2}-\mathrm{T3}$ is what the delay destroys. Because the tiers are
+nested and everything except the available information is held fixed, a difference
+between them is attributable to information rather than to model capacity -- which is why
+the study deliberately begins with a regularized linear model rather than the largest
+model available.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item A four-tier information ablation that isolates the predictive value of
+        confidential market data from the value of model capacity, applied to ERCOT's
+        scarcity adder at a thirty-minute horizon.
+  \item Uncertainty on every tier gap, from a paired block bootstrap that resamples whole
+        days and so respects the strong temporal clustering of scarcity events.
+  \item A preregistered protocol, with every deviation recorded as a dated amendment,
+        including the two amendments that were made after a first look at test data.
+  \item A measurement of ERCOT's data availability showing that the confidential archive
+        has roughly 959 days of free depth while the public real-time series it must be
+        compared against are deleted after 5 to 31 days.
+  \item Evidence that a persistence baseline is far stronger at this horizon than the
+        electricity-price-spike literature's framing would suggest, and that it varies
+        enormously by month -- a methodological warning for work of this kind.
+\end{itemize}
+
+This paper is written for a machine-learning audience; no prior knowledge of power
+markets is assumed, and domain terms are defined where they first appear.
+
+\section{Related Work}
+
+\paragraph{Information disclosure and bidding behaviour.}
+The closest analogue to this study is \citet{brown2025disclosure}, who ask what
+information firms actually use when forming bids in a wholesale electricity market. Using
+Alberta data and machine-learning methods, they report that aggregate market-level
+variables are important predictors of bidding behaviour, while detailed firm-specific
+information does not materially improve prediction; they conclude that firm-specific
+disclosure, which has attracted concern as a possible coordination device, may not be
+needed for efficient outcomes. Our question differs in its target -- we predict a market
+outcome, the scarcity adder, rather than firms' bids -- but the structure of their
+finding is directly relevant to ours, and we return to the comparison in
+Section~\ref{sec:conclusion}.
+
+\paragraph{Disclosure as a natural experiment.}
+\citet{brown2018transparency} study Alberta's Historical Trading Report, a de-identified
+list of every firm's bids released ten minutes after each hour. They show that firms can
+often identify specific rivals from characteristic offer patterns, and that some firms
+respond to rival offer changes with a lag consistent with reacting to information revealed
+through that report. Their setting is informative for ours because it concerns the
+behavioural consequences of a disclosure rule. The present study asks a different
+question about a different quantity: not whether disclosure changes how firms bid, but
+how much a disclosure delay is worth to a forecaster.
+
+\paragraph{Strategic bidding in ERCOT.}
+\citet{hortacsu2008bidding} analyse bidding in ERCOT's balancing market as a uniform-price
+divisible-good auction and find that large firms bid close to a static profit-maximizing
+benchmark while smaller firms deviate substantially, with consequences for productive
+efficiency. That work establishes both the institutional setting we use and the premise
+that unit-level offer behaviour carries real economic information -- the premise this
+study tests predictively.
+
+\paragraph{Forecasting price spikes.}
+Our target is a rare binary event, which places the study in the price-spike forecasting
+literature rather than the much larger literature on forecasting the price level
+\citep{weron2014review}. \citet{christensen2012spikes} is the methodological template we
+follow most closely: rather than predicting the price trajectory, they model spike
+occurrence directly as a discrete-time point process, using a nonlinear autoregressive
+conditional hazard model to produce one-step-ahead probabilities of a spike in each
+half-hourly interval. We adopt their framing of spike occurrence as the object of
+prediction, while differing in two respects: we use discriminative classifiers rather
+than a hazard model, and our interest is in \emph{which information} improves the
+forecast rather than in which model does.
+
+\paragraph{Positioning.}
+Against this literature, the contribution here is to measure the \emph{predictive} value
+of disclosed information rather than its behavioural effect, and to attach an uncertainty
+interval to that value.
+
+\section{Method}
+\label{sec:method}
+
+\subsection{Target and label}
+
+The target is ERCOT's Real-Time On-Line Reserve Price Adder, \texttt{RTORPA}, in \$/MWh:
+the scarcity premium added to the energy price when operating reserves tighten. We frame
+prediction as binary classification,
+\begin{equation}
+y(t) = \mathbf{1}\!\left[\texttt{RTORPA}(t+h) > \tau\right],
+\end{equation}
+where $t$ indexes five-minute intervals and $h$ is the horizon in intervals.
+
+We predict the adder rather than a nodal electricity price deliberately. A nodal price
+moves both with system-wide scarcity and with local transmission congestion; the adder is
+a system-wide quantity, so it isolates the phenomenon of interest. We also distinguish
+\texttt{RTORPA} from \texttt{RTORDPA}, the Reliability Deployment Price Adder, a different
+quantity that compensates out-of-merit dispatch and that a renamed ERCOT product reports
+in its place from December 2025 onward.
+
+\paragraph{Choice of horizon.}
+We set $h = 6$ intervals, thirty minutes ahead. The choice is made against a measured
+persistence baseline that scores each interval by the \emph{current} adder. That baseline
+achieves average precision $0.91$ at five minutes, $0.75$ at fifteen, $0.58$ at thirty and
+$0.29$ at sixty. At five minutes the trivial rule is already close to perfect, so every
+tier would look alike and the ablation would be uninformative; thirty minutes leaves
+headroom while remaining operationally short.
+
+\paragraph{Choice of threshold.}
+Thresholds are quantiles of the \emph{nonzero} adder, since the adder is zero in the
+overwhelming majority of intervals and any unconditional quantile would be zero. Fixed
+dollar thresholds are also reported.
+
+\subsection{The four information tiers}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{llc}
+\toprule
+Tier & Information available & Real time? \\
+\midrule
+T0 & Prices and adders, system load, wind, solar, day-ahead prices, calendar & Yes \\
+T1 & T0 $+$ reserve levels, online capability, ramp headroom & Yes \\
+T2 & T1 $+$ confidential 60-day disclosure, used contemporaneously & \textbf{No} \\
+T3 & T1 $+$ the same confidential features, lagged 60 days & Yes \\
+\bottomrule
+\end{tabular}
+\caption{The four tiers. T2 is an upper bound: it is not achievable in real time.}
+\label{tab:tiers}
+\end{table}
+
+T2 and T3 draw on the 60-Day SCED Disclosure, which reports one row per generating
+resource per interval. We reduce it at ingest to roughly fifty system-level features per
+interval -- summed operating limits, ramp headroom, ancillary-service obligations, and a
+supply stack giving the megawatts offered at or below each of several price thresholds,
+reconstructed from the hidden thirty-five-point offer curves -- and never hold raw
+row-level data for more than one day.
+
+\subsection{Leakage discipline}
+
+Every feature must be knowable at prediction time $t$ accounting for real publication
+latency, not merely timestamped before $t$. Two consequences are worth stating because
+they are easy to get wrong.
+
+First, the disclosure is published at \emph{fifteen-minute} cadence: ERCOT samples one
+SCED execution per settlement interval, ninety-six per day rather than the roughly 288
+executions a day contains. The sampled run executes fifteen to thirty-five seconds
+\emph{after} its stamped boundary, so a prediction made at that boundary may not use the
+block stamped with it. We therefore use the most recent block that provably completed
+before $t$. This makes T2 slightly conservative, which is the safe direction for an upper
+bound.
+
+Second, \texttt{RTORPA}$(t)$ is itself public at time $t$. T0 therefore includes it and
+its history. Excluding it would have produced a baseline weaker than the trivial
+persistence rule and inflated every tier gap.
+
+A per-feature provenance table, giving source and availability time for each feature, is
+maintained alongside the code, and the leakage rules are enforced by automated tests
+rather than by convention.
+
+\subsection{Models and evaluation}
+
+Each tier is fitted with a regularized logistic regression, a decision tree, a random
+forest and a small PyTorch multilayer perceptron, under an identical feature pipeline,
+identical time-based splits and an identical tuning budget. Simple models come first by
+design: if a linear model on T2 beats a random forest on T0, the gain is attributable to
+information rather than capacity.
+
+Splits are strictly time-based. The primary metric is average precision (PR-AUC) on the
+spike class. \textbf{We report the base rate next to every PR-AUC}, because at a base rate
+near $0.0016$ the no-skill point is $0.0016$ and not $0.5$; a PR-AUC of $0.14$ at that
+base rate is roughly ninety times the trivial baseline. ROC-AUC is reported only as a
+diagnostic, since this class balance flatters it -- in our results ROC-AUC exceeds $0.99$
+for models whose PR-AUC is below $0.15$. We also report recall at a fixed false-alarm
+budget, since an operator can act on a finite number of alerts rather than on a
+probability.
+
+Every tier gap carries a 95\% interval from a \emph{paired} block bootstrap that resamples
+whole twenty-four-hour blocks, using the same blocks for every tier. Blocks preserve the
+temporal clustering of scarcity events, and pairing respects the fact that the tiers are
+scored on identical intervals.
+
+\subsection{Handling the January 2025 ORDC change}
+
+In January 2025 ERCOT changed the parameters of the ORDC, so the same physical tightness
+now produces a different adder. The effect is large: on our window the share of intervals
+with a nonzero adder falls from $3.41\%$ to $1.54\%$, and the ninetieth percentile of the
+nonzero adder falls from \$2.97 to \$0.51. A fixed dollar threshold therefore labels
+materially different physical conditions on either side of the change.
+
+Our primary label applies the same percentile rule \emph{within each regime}, so that
+``scarcity'' denotes the same statistical event before and after; fixed-dollar thresholds
+are retained as a robustness view. The Stage~B splits exploit the break rather than
+merely surviving it: models are trained and tuned entirely before the change and
+evaluated entirely after it, which asks whether the information value of the confidential
+data survives a change in market rules.
+
+\subsection{Validity checks}
+
+Four checks run before any result is interpreted. A \emph{leak canary} injects a feature
+derived from the outcome interval; T2 must then become near-perfect, confirming the
+pipeline is genuinely connected to the label. A \emph{shuffle control} permutes the
+confidential features in time; T2 must fall back to T1, on which it is built.
+\emph{In-sample monotonicity} requires $\mathrm{T2} \ge \mathrm{T1} \ge \mathrm{T0}$ on
+training data at fixed capacity; a violation is a bug rather than a finding.
+\emph{Timestamp alignment} is enforced by automated tests, including that a disclosure
+block stamped $t$ is never used at $t$ and that T3 features are provably at least sixty
+days stale.
+
+\subsection{Preregistration}
+
+Split dates, thresholds, horizon grid, metric, tuning budget and the full list of results
+to report were fixed in writing and committed to version control before the corresponding
+models were fitted. Three amendments are recorded, each with its date and reason. Two of
+them were made after a first look at test-window results, which is the unfavourable
+direction; both are disclosed as such, and both are applied identically to all four tiers
+so that neither can manufacture a difference between them. The amendments are discussed
+where they bear on the results.
+
+\section{Experiment}
+\label{sec:experiment}
+
+\textbf{[TO WRITE once the Stage B grid completes.] Planned content, in order:}
+data and window; exploratory analysis of the target's rarity and the structural break;
+the tier comparison with bootstrap intervals; the full $(\tau, h)$ grid with every cell
+reported; the validity checks; and permutation importance over the confidential block.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+\textbf{[TO WRITE once the Stage B grid completes.] Planned content:} what the three gaps
+came out to and with what uncertainty; what that implies for the sixty-day disclosure
+policy; the comparison with \citet{brown2025disclosure}, whose finding that firm-specific
+information adds little beyond aggregate market-level variables is structurally similar to
+ours; limitations (single ISO, single target, roughly eighteen months, few positive
+intervals, no weather data, and models that do not beat persistence in absolute terms);
+and future work.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
