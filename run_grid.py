@@ -224,21 +224,42 @@ def permutation_importance_t2(X, y, fit_rows, te, idx, cfg, seed, tuned):
     measure how much average precision falls. Reported for the confidential block in
     particular, since that is what the study is about.
     """
-    from sklearn.inspection import permutation_importance
-    logger.info("permutation importance on T2 (this takes a while)")
+    logger.info("permutation importance on T2's confidential block")
     est, _ = make_model(cfg["evaluation"]["gap_model"], cfg["models"], seed)
     params = tuned.get(("T2", cfg["evaluation"]["gap_model"]))
     if params:
         est.set_params(**params)
     est.fit(X[fit_rows], y[fit_rows])
-    r = permutation_importance(est, X[te], y[te], scoring="average_precision",
-                               n_repeats=cfg["permutation_importance"]["n_repeats"],
-                               random_state=seed, n_jobs=-1)
-    order = np.argsort(r.importances_mean)[::-1][:cfg["permutation_importance"]["top_k"]]
-    return [{"feature": str(X.columns[i]),
-             "drop_in_ap": float(r.importances_mean[i]),
-             "std": float(r.importances_std[i]),
-             "confidential": str(X.columns[i]).startswith("t2_disc_")} for i in order]
+
+    # Only the confidential columns are permuted. The question this answers is which
+    # HIDDEN variables carry signal, and permuting all ~540 features would mean
+    # thousands of scoring passes over a 97k-row test window - hours for no extra
+    # insight. sklearn.inspection.permutation_importance has no column subset option,
+    # so the loop is written out here.
+    Xte = X[te].copy()
+    yte = y[te]
+    baseline = float(average_precision_score(yte, est.predict_proba(Xte)[:, 1]))
+    cols = [c for c in X.columns if str(c).startswith("t2_disc_")]
+    n_repeats = cfg["permutation_importance"]["n_repeats"]
+    rng = np.random.default_rng(seed)
+    out = []
+    values = Xte.to_numpy(copy=True)
+    col_pos = {c: i for i, c in enumerate(Xte.columns)}
+    for c in cols:
+        j = col_pos[c]
+        original = values[:, j].copy()
+        drops = []
+        for _ in range(n_repeats):
+            values[:, j] = rng.permutation(original)
+            ap = float(average_precision_score(yte, est.predict_proba(values)[:, 1]))
+            drops.append(baseline - ap)
+        values[:, j] = original
+        out.append({"feature": str(c), "drop_in_ap": float(np.mean(drops)),
+                    "std": float(np.std(drops)), "confidential": True})
+    out.sort(key=lambda r: r["drop_in_ap"], reverse=True)
+    logger.info("baseline AP %.4f; top feature %s", baseline, out[0]["feature"] if out else "-")
+    return {"baseline_ap": baseline, "n_features_permuted": len(cols),
+            "top": out[:cfg["permutation_importance"]["top_k"]]}
 
 
 if __name__ == "__main__":

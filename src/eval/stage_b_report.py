@@ -115,12 +115,16 @@ def write_markdown(res: pd.DataFrame, gaps: pd.DataFrame, checks: dict, path: st
 
     imp = checks.get("permutation_importance_T2")
     if imp:
-        L += ["## Permutation importance on T2 (reference cell)", "",
-              "Drop in average precision when one feature is shuffled in the test window.", "",
-              "| feature | drop in AP | confidential? |", "|---|---|---|"]
-        for row in imp:
-            L.append(f"| `{row['feature']}` | {row['drop_in_ap']:+.4f} | "
-                     f"{'yes' if row['confidential'] else 'no'} |")
+        top = imp.get("top", imp) if isinstance(imp, dict) else imp
+        L += ["## Permutation importance on T2's confidential block (reference cell)", ""]
+        if isinstance(imp, dict):
+            L += [f"Baseline average precision {imp.get('baseline_ap', float('nan')):.4f}; "
+                  f"{imp.get('n_features_permuted', len(top))} confidential features permuted.", ""]
+        L += ["Drop in average precision when that one hidden feature is shuffled in the",
+              "test window. A larger drop means the model leans on it more.", "",
+              "| feature | drop in AP | +/- |", "|---|---|---|"]
+        for row in top:
+            L.append(f"| `{row['feature']}` | {row['drop_in_ap']:+.4f} | {row.get('std', 0):.4f} |")
         L.append("")
 
     L += ["## Validity checks", ""]

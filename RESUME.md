@@ -42,46 +42,59 @@ the January 2025 ORDC change, test entirely after it; per-regime quantile thresh
 - `run_grid.py` — the 16-cell grid, gaps with bootstrap intervals, validity checks,
   permutation importance on T2
 
-### The one thing that must finish first
+### Data ingest — COMPLETE
 
-The 2025 disclosure ingest. It is **resumable and idempotent** — just re-run it:
-
-```bash
-./.venv/bin/python -m src.data.ingest_disclosure --start 2025-01-01 --end 2025-12-04
-```
-
-Check progress at any time:
+All **620/620** operating days (2024-03-24 → 2025-12-04) are reduced to Parquet with
+zero failures. Verify any time:
 
 ```bash
-find data/processed/disclosure -name '*.parquet' | wc -l     # target: 620
+find data/processed/disclosure -name '*.parquet' | wc -l     # expect 620
 ```
 
-620 = operating days 2024-03-24 → 2025-12-04. Roughly 11.7 MB per day downloaded, about
-4 GB in total for 2025; 52 GB was free when this started.
+The ingest is resumable and idempotent, so re-running it is harmless:
 
-### Then run Stage B
+```bash
+./.venv/bin/python -m src.data.ingest_disclosure --start 2024-03-24 --end 2025-12-04
+```
+
+### Stage B run — LAUNCHED 2026-11-08
 
 ```bash
 ./.venv/bin/python run_grid.py --config configs/stage_b.yaml
 ```
 
-Expect this to take a while: 16 cells × 4 tiers × 4 models. Hyperparameters are tuned
-once per (tier, model) at the reference cell and reused, which is what keeps it
-tractable. To get a result sooner, drop the slowest model or skip importance:
+16 grid cells × 4 tiers × 4 models, roughly 1.5–2 hours on this machine. It writes three
+files; if they exist and are recent, the run finished:
+
+- `reports/results_stage_b.csv`
+- `reports/gaps_stage_b.csv`
+- `reports/validity_stage_b.json`
+
+If it was interrupted, just run it again — nothing is cached mid-run, so it restarts from
+the beginning, but the expensive part (the data) is already on disk. To get a result
+faster, trim it:
 
 ```bash
 ./.venv/bin/python run_grid.py --models logistic_regression,random_forest --skip-importance
 ```
 
-Outputs: `reports/results_stage_b.csv`, `reports/gaps_stage_b.csv`,
-`reports/validity_stage_b.json`.
-
-### Then refresh the deliverables
+### Then turn it into deliverables
 
 ```bash
-./.venv/bin/python -m src.eval.deck_data      # results summary + deck data
-make deck                                     # rebuild the PowerPoint
+./.venv/bin/python -m src.eval.stage_b_report   # STAGE_B_RESULTS.md + three grid heatmaps
+./.venv/bin/python -m src.eval.deck_data        # refresh deck data
+make deck                                       # rebuild the PowerPoint
 ```
+
+### Two things to check in the Stage B output
+
+Both looked wrong in a smoke test that had only 8 test positives, so they may well be
+fine at the real 150 — but confirm rather than assume:
+
+1. **Leak canary** should be near 1.0. It read 0.37 in the smoke run.
+2. **Decision tree** returned exactly the base rate (lift 1.0x) in every tier, i.e. a
+   useless ranking. If that persists with real positive counts, the tree is degenerate
+   and should be reported as such rather than quietly dropped.
 
 ## Things a newcomer will otherwise trip over
 
