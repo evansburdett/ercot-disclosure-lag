@@ -96,60 +96,54 @@ fine at the real 150 — but confirm rather than assume:
    useless ranking. If that persists with real positive counts, the tree is degenerate
    and should be reported as such rather than quietly dropped.
 
-## WHERE IT STOPPED (usage limit, 2026-11-08)
+## STATUS: Stage A and Stage B both complete; report written
 
-### Stage B: run COMPLETE, written up, one piece pending
+### Stage B result
 
-`reports/results_stage_b.csv`, `gaps_stage_b.csv`, `validity_stage_b.json` and
-`STAGE_B_RESULTS.md` are all written, plus three grid heatmaps. The report's Experiment
-section is written from them.
+The preregistered analysis (random-forest gap model) is **inconclusive and reported as
+such**: its gaps flip sign with the horizon because the forest degrades as features are
+added (T0 0.316 vs T2 0.255 at the reference cell).
 
-**Headline:** the preregistered analysis is inconclusive, and the report says so. The
-random forest (the preregistered gap model) scores 0.316 on T0 but 0.255 on T2 — it gets
-*worse* with more information — so its tier gaps flip sign with the horizon. Logistic
-regression on the same features is monotone as hypothesised (T0 0.204, T1 0.357,
-T2 0.412, T3 0.390) and beats persistence (0.199), which nothing managed in Stage A.
+A secondary logistic-regression analysis, disclosed as post-hoc, is coherent:
 
-### The one job still running when the limit hit
+| gap | cells clearing zero | reference cell |
+|---|---|---|
+| T2 − T0 | 8/16 positive, 0 negative | [+0.118, +0.326] |
+| T3 − T0 | 8/16 positive, 0 negative | [+0.077, +0.317] |
+| T2 − T1 | 3/16 positive, 3/16 negative | [+0.013, +0.104] |
+| T2 − T3 | **0/16 in either direction** | [−0.062, +0.091] |
 
-`python -m src.eval.lr_gaps` — logistic-regression tier gaps across all 16 cells, plus a
-regime-aware leak canary. It was started in the background and may well have finished on
-its own. Check:
+**Headline: the hidden data is worth something, and essentially all of it is still there
+sixty days later.** The quantity the study set out to measure — what the delay destroys —
+is indistinguishable from zero everywhere.
 
-```bash
-ls -la reports/results_stage_b_lr.csv reports/gaps_stage_b_lr.csv reports/validity_stage_b_lr.json
-```
+**This reverses the Stage A pilot**, which found T2 − T0 positive and T3 − T0 null and so
+read as "the delay destroys the value". That pilot had 41 test positives against 150
+here; the asymmetry did not survive. The report says so explicitly.
 
-If those files are missing or truncated, just run it again (~15 min, nothing is cached
-mid-run):
+Also established: models beat the persistence baseline only at h = 6 and h = 12 (8/16
+cells), never at h = 1 or h = 3. The decision tree is degenerate in 51/64 cells. The leak
+canary reads 0.808 on the raw adder because the label threshold is regime-dependent; in
+scale-free form it reads **0.9968**, so the pipeline is sound.
 
-```bash
-./.venv/bin/python -m src.eval.lr_gaps
-```
+### The written report — complete
 
-### Then three things finish the report
+`paper/report.tex` builds clean to PDF (`latexmk -pdf report.tex`, zero undefined
+citations). All five sections written. Five references verified against publisher records.
 
-1. **Fill two `FILL` markers in `paper/report.tex`** — search for `[FILL`. One needs the
-   logistic-regression gap intervals from `gaps_stage_b_lr.csv`; the other needs the
-   `scale_free_ratio` value from `validity_stage_b_lr.json` (it should be near 1.0; if it
-   is, the leak canary passes and the 0.808 raw-adder reading is explained by the
-   regime-dependent threshold, exactly as the text argues).
-2. **Write Section 5, Conclusion.** The stub lists its planned content. The key points to
-   land: the three gaps and their uncertainty; that the result is model-dependent and
-   therefore weak evidence; the comparison with Brown et al. (2025), whose finding that
-   firm-specific information adds little beyond aggregate market-level variables is
-   structurally the same shape as our T2 − T1 null; and the limitations already listed.
-3. **Rebuild the artifacts:**
+### ONE DECISION LEFT: which result does the Nov 10 talk show?
 
-```bash
-cd paper && latexmk -pdf report.tex && cd ..
-./.venv/bin/python -m src.eval.deck_data
-make deck
-```
+`reports/ERCOT_disclosure_lag_presentation.pptx` currently presents **Stage A**, whose
+headline Stage B contradicts. Options:
 
-Note the Nov 10 deck still shows **Stage A** numbers. That is correct for the talk — Stage A
-is the preliminary pilot result and the deck is labelled as such. Only rebuild it from
-Stage B if you want the talk to carry the full-study numbers instead.
+1. **Rebuild the deck around Stage B** — more honest, but the deck's narrative (and
+   `scripts/build_deck.js`, which reads `stage_a_pilot`) was written around the Stage A
+   framing and needs rework.
+2. **Keep Stage A and relabel** — defensible only if the slides say plainly that it is a
+   preliminary pilot superseded by the full study.
+
+Do not present Stage A's "the delay destroys the value" claim as a finding; the fuller
+analysis does not support it.
 
 ## Things a newcomer will otherwise trip over
 

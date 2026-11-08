@@ -10,6 +10,7 @@ interval clears zero are marked, so significance is never carried by colour alon
 from __future__ import annotations
 
 import json
+import os
 import sys
 
 import matplotlib
@@ -153,6 +154,21 @@ def main() -> int:
             outs.append(gap_grid(gaps, gap, f"reports/figures/{fname}", title))
         except ValueError as exc:
             print("skipping", gap, exc)
+    # The logistic-regression robustness analysis, when it has been run.
+    lr_gaps_path = "reports/gaps_stage_b_lr.csv"
+    if os.path.exists(lr_gaps_path):
+        lr = pd.read_csv(lr_gaps_path)
+        for gap, fname, title in [
+            ("T2-T0", "grid_lr_T2_minus_T0.png",
+             "T2 - T0 under logistic regression (secondary analysis), every grid cell"),
+            ("T3-T0", "grid_lr_T3_minus_T0.png",
+             "T3 - T0 under logistic regression (secondary analysis), every grid cell"),
+        ]:
+            try:
+                outs.append(gap_grid(lr, gap, f"reports/figures/{fname}", title))
+            except ValueError as exc:
+                print("skipping LR", gap, exc)
+
     for o in outs:
         print("wrote", o)
     return 0
