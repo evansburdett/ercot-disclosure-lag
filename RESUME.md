@@ -96,6 +96,61 @@ fine at the real 150 — but confirm rather than assume:
    useless ranking. If that persists with real positive counts, the tree is degenerate
    and should be reported as such rather than quietly dropped.
 
+## WHERE IT STOPPED (usage limit, 2026-11-08)
+
+### Stage B: run COMPLETE, written up, one piece pending
+
+`reports/results_stage_b.csv`, `gaps_stage_b.csv`, `validity_stage_b.json` and
+`STAGE_B_RESULTS.md` are all written, plus three grid heatmaps. The report's Experiment
+section is written from them.
+
+**Headline:** the preregistered analysis is inconclusive, and the report says so. The
+random forest (the preregistered gap model) scores 0.316 on T0 but 0.255 on T2 — it gets
+*worse* with more information — so its tier gaps flip sign with the horizon. Logistic
+regression on the same features is monotone as hypothesised (T0 0.204, T1 0.357,
+T2 0.412, T3 0.390) and beats persistence (0.199), which nothing managed in Stage A.
+
+### The one job still running when the limit hit
+
+`python -m src.eval.lr_gaps` — logistic-regression tier gaps across all 16 cells, plus a
+regime-aware leak canary. It was started in the background and may well have finished on
+its own. Check:
+
+```bash
+ls -la reports/results_stage_b_lr.csv reports/gaps_stage_b_lr.csv reports/validity_stage_b_lr.json
+```
+
+If those files are missing or truncated, just run it again (~15 min, nothing is cached
+mid-run):
+
+```bash
+./.venv/bin/python -m src.eval.lr_gaps
+```
+
+### Then three things finish the report
+
+1. **Fill two `FILL` markers in `paper/report.tex`** — search for `[FILL`. One needs the
+   logistic-regression gap intervals from `gaps_stage_b_lr.csv`; the other needs the
+   `scale_free_ratio` value from `validity_stage_b_lr.json` (it should be near 1.0; if it
+   is, the leak canary passes and the 0.808 raw-adder reading is explained by the
+   regime-dependent threshold, exactly as the text argues).
+2. **Write Section 5, Conclusion.** The stub lists its planned content. The key points to
+   land: the three gaps and their uncertainty; that the result is model-dependent and
+   therefore weak evidence; the comparison with Brown et al. (2025), whose finding that
+   firm-specific information adds little beyond aggregate market-level variables is
+   structurally the same shape as our T2 − T1 null; and the limitations already listed.
+3. **Rebuild the artifacts:**
+
+```bash
+cd paper && latexmk -pdf report.tex && cd ..
+./.venv/bin/python -m src.eval.deck_data
+make deck
+```
+
+Note the Nov 10 deck still shows **Stage A** numbers. That is correct for the talk — Stage A
+is the preliminary pilot result and the deck is labelled as such. Only rebuild it from
+Stage B if you want the talk to carry the full-study numbers instead.
+
 ## Things a newcomer will otherwise trip over
 
 1. **No ERCOT credentials are needed anywhere.** An early version thought they were. The
