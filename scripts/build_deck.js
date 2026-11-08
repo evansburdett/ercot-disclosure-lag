@@ -106,17 +106,20 @@ const pct = (v) => `${(100 * v).toFixed(2)}%`;
 const f3 = (v) => (v >= 0 ? "+" : "") + v.toFixed(3);
 const gapOf = (d, name) => d.gaps.find((g) => g.gap === name);
 
-/** The headline sentence, chosen by the intervals rather than written by hand. */
+/** The headline sentence, chosen by the intervals rather than written by hand.
+ *  Deliberately conservative: it never claims more than the intervals support. */
 function headlineVerdict(d) {
   const t2t0 = gapOf(d, "T2-T0"), t3t0 = gapOf(d, "T3-T0"), t2t3 = gapOf(d, "T2-T3");
   if (!t2t0) return "No interval was computed.";
   const pos = (g) => g && g.verdict === "positive";
   const zero = (g) => g && g.verdict === "includes zero";
   if (pos(t2t0) && zero(t3t0)) {
-    return "The hidden data carries real short-horizon signal, and the 60-day delay destroys it.";
+    return pos(t2t3)
+      ? "The confidential data beats the public baseline, and the 60-day delay destroys that advantage."
+      : "The confidential data beats the public baseline; its 60-day-old version does not. T2 vs T3 alone does not reach significance, so the delay is the likely cause rather than a settled one.";
   }
   if (pos(t2t0) && pos(t3t0)) {
-    return "The hidden data helps, and a usable part of it survives the 60-day delay.";
+    return "The confidential data helps, and a usable part of it survives the 60-day delay.";
   }
   if (zero(t2t0) && zero(t3t0)) {
     return "No tier gap clears zero: on this window the hidden data adds nothing detectable.";
@@ -125,6 +128,16 @@ function headlineVerdict(d) {
     return "Contemporaneous access beats 60-day-old access, even where neither clears the public baseline.";
   }
   return "The intervals do not separate the tiers on this window.";
+}
+
+/** The caveat that must travel with the headline. */
+function persistenceCaveat(d, model) {
+  const p = d.tiers.persistence && d.tiers.persistence.current_adder;
+  if (!p) return "";
+  const best = Math.max(...["T0", "T1", "T2", "T3"].map((t) => (d.tiers[t] && d.tiers[t][model]) ? d.tiers[t][model].ap : 0));
+  return best > p.ap
+    ? `The best tier (${best.toFixed(3)}) also beats the trivial persistence rule (${p.ap.toFixed(3)}).`
+    : `Important caveat: no tier beats the trivial persistence rule (${p.ap.toFixed(3)} vs best ${best.toFixed(3)}). The gap between tiers is real; the absolute skill is not yet competitive.`;
 }
 
 /* ----------------------------------------------------------- 1. title */
@@ -332,8 +345,10 @@ const gl = [{ text: "95% intervals\n\n", options: { bold: true, fontSize: 14, co
       color: row.verdict === "includes zero" ? THEME.colors.accent5 : THEME.colors.accent1 } });
 });
 s.addText(gl, { x: 9.55, y: 1.65, w: 2.9, h: 3.6, margin: 0, isTextBox: true });
-s.addText(headlineVerdict(P), { x: 0.7, y: 5.6, w: 12.0, h: 0.7, fontSize: 17, bold: true,
+s.addText(headlineVerdict(P), { x: 0.7, y: 5.52, w: 12.0, h: 0.55, fontSize: 16, bold: true,
   color: THEME.colors.accent1, margin: 0, isTextBox: true });
+s.addText(persistenceCaveat(P, "random_forest"), { x: 0.7, y: 6.08, w: 12.0, h: 0.5,
+  fontSize: 12.5, italic: true, color: THEME.colors.accent4, margin: 0, isTextBox: true });
 s.addNotes("Paired block bootstrap over 24-hour blocks, 500 draws, same blocks for every tier. " +
   "An interval that includes zero is a null result and we report it as one.");
 
@@ -377,7 +392,8 @@ s = pres.addSlide({ masterName: "CLOSE_DARK", sectionTitle: "Closing" });
 s.addText("What this means, and what is next", { placeholder: "title" });
 const t2t0 = gapOf(P, "T2-T0"), t3t0 = gapOf(P, "T3-T0"), t2t3 = gapOf(P, "T2-T3");
 const body = [
-  { text: headlineVerdict(P) + "\n\n", options: { fontSize: 18, bold: true, color: "FFFFFF", breakLine: true } },
+  { text: headlineVerdict(P) + "\n", options: { fontSize: 17, bold: true, color: "FFFFFF", breakLine: true } },
+  { text: persistenceCaveat(P, "random_forest") + "\n\n", options: { fontSize: 13, italic: true, color: THEME.colors.lt2, breakLine: true } },
 ];
 [["T2 − T0", t2t0, "value of the hidden data in principle"],
  ["T3 − T0", t3t0, "value you can capture today"],

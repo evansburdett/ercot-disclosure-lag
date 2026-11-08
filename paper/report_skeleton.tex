@@ -1,0 +1,67 @@
+% Stand-in for the instructor's NeurIPS-style template. Replace with the real
+% template when available; the section structure here matches the specification exactly.
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx,booktabs,amsmath,hyperref,geometry}
+\geometry{margin=1in}
+
+\title{Measuring the Information Value of ERCOT's 60-Day Disclosure Lag}
+\author{%
+  Evan Burdett\\ Auburn University \\ \texttt{<email>}
+  \and
+  Aubrey Foote\\ Auburn University \\ \texttt{<email>}
+}
+\date{December 10, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+% Question; method (four-tier ablation); headline result WITH its uncertainty; one
+% sentence of implication. Always quote PR-AUC next to the base rate.
+\end{abstract}
+
+\section{Introduction}
+% What ERCOT is and why scarcity pricing matters, for an ML audience with no
+% power-market background. The 60-day disclosure lag. The research question.
+% Contributions as a short list. Note the data-availability finding: ERCOT retains 959
+% days of the confidential disclosure and 5-31 days of the public real-time series.
+
+\section{Related Work}
+% Brown et al. (2025), information disclosure and bidding behaviour - closest analog.
+% Brown, Eckert & Lin (2018), Alberta's 10-minute disclosure natural experiment.
+% Hortacsu & Puller, strategic bidding in ERCOT.
+% Recent electricity price spike forecasting as the methodological template.
+% Position this study as measuring the PREDICTIVE value of disclosed information rather
+% than its behavioural effect.
+% VERIFY EVERY CITATION AGAINST THE ACTUAL PAPER BEFORE IT GOES IN.
+
+\section{Method}
+\subsection{Target and label}
+% RTORPA; why the adder rather than a nodal price; y(t)=1 if RTORPA(t+h)>tau;
+% the (tau, h) choice and the persistence evidence behind h.
+\subsection{Information tiers}
+% T0/T1/T2/T3 and the three gaps. Leakage discipline and the 15-minute disclosure cadence.
+\subsection{Models and evaluation}
+% Same features, splits and tuning budget per tier. PR-AUC primary, base rate always
+% reported, recall at a fixed alarm budget, ROC-AUC as diagnostic only.
+% Paired block bootstrap for the gap intervals.
+\subsection{Structural break}
+% The January 2025 ORDC parameter change and how it is handled.
+
+\section{Experiment}
+\subsection{Data and window}
+\subsection{Exploratory analysis}
+\subsection{Tier comparison with uncertainty}
+\subsection{The $(\tau, h)$ grid}
+\subsection{Validity checks}
+\subsection{Feature importance}
+
+\section{Conclusion}
+% What the three gaps came out to. What it implies about the disclosure policy.
+% Limitations: single ISO, single target, window length, few positive intervals,
+% no weather. Future work.
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

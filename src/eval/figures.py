@@ -53,7 +53,7 @@ def tier_comparison(results: pd.DataFrame, model: str, out_path: str, label: str
     pers = t[t.tier == "persistence"]
     base = float(tiers["base_rate"].iloc[0])
 
-    fig, ax = plt.subplots(figsize=(7.2, 4.4))
+    fig, ax = plt.subplots(figsize=(7.8, 4.6))
     _style(ax)
 
     xs, heights, colors, hatches, names = [], [], [], [], []
@@ -74,12 +74,9 @@ def tier_comparison(results: pd.DataFrame, model: str, out_path: str, label: str
             b.set_hatch(h)
             b.set_edgecolor("#ffffff")
 
+    # The no-skill line sits very near zero at these base rates, so labelling it on the
+    # plot would collide with the bars. It is named in the subtitle instead.
     ax.axhline(base, color=INK_2, linestyle=(0, (4, 3)), linewidth=1.4, zorder=3)
-    ax.annotate(
-        f"no-skill baseline = base rate = {base:.5f}",
-        xy=(len(xs) - 0.5, base), xytext=(0, 7), textcoords="offset points",
-        ha="right", va="bottom", fontsize=8.5, color=INK_2,
-    )
 
     for x, h in zip(xs, heights):
         lift = h / base if base > 0 else float("nan")
@@ -93,11 +90,14 @@ def tier_comparison(results: pd.DataFrame, model: str, out_path: str, label: str
     ax.set_ylim(0, max(heights) * 1.30 if heights else 1)
 
     title = f"Information value of ERCOT's hidden data  -  {model.replace('_', ' ')}"
-    ax.set_title(title, color=INK, fontsize=12, pad=26, loc="left")
-    sub = "T2 (hatched) uses the confidential data as if instant: an upper bound, not available in real time."
+    ax.set_title(title, color=INK, fontsize=12, pad=40, loc="left")
+    line1 = "T2 (hatched) uses the confidential data as if instant: an upper bound,"
+    line2 = "not available in real time."
     if label:
-        sub = f"[{label.upper()}]  " + sub
-    ax.annotate(sub, xy=(0, 1.045), xycoords="axes fraction", fontsize=8.5, color=INK_2)
+        line1 = f"[{label.upper()}]  " + line1
+    ax.annotate(line1, xy=(0, 1.105), xycoords="axes fraction", fontsize=8.5, color=INK_2)
+    ax.annotate(f"{line2}  Dashed line = no-skill (base rate {base:.5f}).",
+                xy=(0, 1.045), xycoords="axes fraction", fontsize=8.5, color=INK_2)
 
     fig.tight_layout()
     fig.savefig(out_path, dpi=200, facecolor=SURFACE)
