@@ -59,6 +59,21 @@ def make_model(name: str, cfg: dict, seed: int):
         ])
         return pipe, {"clf__max_depth": rf["max_depth"], "clf__min_samples_leaf": rf["min_samples_leaf"]}
 
+    if name == "mlp":
+        from src.models.mlp import TorchMLP
+        cfg_mlp = cfg.get("mlp", {})
+        pipe = Pipeline([
+            ("impute", SimpleImputer(strategy="median")),
+            ("scale", StandardScaler()),          # a net needs scaled inputs
+            ("clf", TorchMLP(seed=seed,
+                             epochs=cfg_mlp.get("epochs", 40),
+                             batch_size=cfg_mlp.get("batch_size", 512))),
+        ])
+        return pipe, {
+            "clf__hidden": cfg_mlp.get("hidden", [(64, 32), (128, 64)]),
+            "clf__lr": cfg_mlp.get("lr", [1e-3, 3e-4]),
+        }
+
     raise ValueError(f"unknown model {name}")
 
 
