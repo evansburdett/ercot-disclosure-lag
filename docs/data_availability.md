@@ -8,12 +8,20 @@ This file exists because **data availability turned out to be a binding constrai
 study design, not a detail.** Per the project's standing rules, a hole in ERCOT's published
 data is a finding to report, never something to interpolate over.
 
+> **Resolved.** The blocker below was real but is not binding: free annual archive
+> products supply the target and the public baseline at full depth. See
+> "The resolution" near the end of this file. No credentials are used.
+
 ## Why this matters in one sentence
 
 ERCOT's *real-time* public products (the ORDC price adder, system lambda, 5-minute LMPs,
 system load, wind, solar, reserves) are published as **rolling CDR files that ERCOT deletes
 after 5–31 days.** They are "public" in the sense of *currently* public, not *archivally*
-public. Only two things we need are freely available with multi-year depth.
+public.
+
+Multi-year depth exists only in a separate set of **annual archive** products, which
+are easy to miss because they sit under different report type IDs and the gridstatus
+library has no constants for them. Finding them is what made this study buildable.
 
 ## The measurement
 
@@ -67,23 +75,54 @@ a `get_reports_as_dam` method that does not exist on the class (the real names a
 `get_as_reports_dam` / `get_as_reports_sced`). Do not trust this library's ERCOT surface
 without testing each method against a real date first.
 
-## Routes to historical data
+## The resolution: free annual archive products
 
-1. **ERCOT Public API archive** (`api.ercot.com/api/public-reports/archive/{emil_id}`).
-   Generic over EMIL id, so it reaches NP6-323-CD even though gridstatus's bundled OpenAPI
-   spec contains no named ORDC endpoint (113 endpoints, 0 matching `ordc|adder|reserve`).
-   Reached in gridstatus via `ErcotAPI.get_historical_data(endpoint=..., start_date=...)`.
-   **Requires** `ERCOT_API_USERNAME`, `ERCOT_API_PASSWORD`,
-   `ERCOT_PUBLIC_API_SUBSCRIPTION_KEY`. Registration is free at
-   <https://developer.ercot.com>. Archive depth per product must be measured once
-   credentials exist — it is not guaranteed to cover the full window.
-2. **Free annual archives only.** Redefines the target away from the ORDC adder onto
-   15-minute hub settlement point prices, which bundle scarcity with congestion. See
-   `docs/decisions.md`.
+The rolling CDR products above are a dead end, but ERCOT *also* publishes permanent
+**annual archive** products that the library has no constants for and that a retention
+check of the CDR IDs never surfaces. A sweep of report type IDs 10000-27000 found **29
+products with more than a year of depth**. These four carry the whole study:
+
+| Product | RTID | Depth | What it gives |
+|---|---|---|---|
+| `RTM_ORDC_REL_DPLY_PRC_ADDR_RSRV_<year>` | 13231 | 2015 → 2025-12-04 | **`RTORPA` (the target) at 5-minute SCED resolution**, plus `PRC`, `RTOLCAP`, `RTOFFCAP`, system lambda and the rest of the reserve state — 33 columns, ~15 MB/year |
+| `ERCOT_<year>_Hourly_WindSolar_Output` | 13424 | 2023 → 2025 | hourly system load (`ERCOT.LOAD`), wind generation, solar generation |
+| `DAMASMCPC_<year>` | 13091 | 2010 → 2026 | day-ahead ancillary service clearing prices (REGUP/REGDN/RRS/NSPIN/ECRS) |
+| `DAMLZHBSPP_<year>` | 13060 | 2010 → 2026 | day-ahead hub and load-zone prices |
+
+**No credentials are used anywhere in this repository.** The ERCOT Public API archive
+(`api.ercot.com/api/public-reports/archive/{emil_id}`) does exist and does cover
+NP6-323-CD — an unauthenticated request returns `401`, not `404` — but it turned out to
+be unnecessary.
+
+### A trap inside RTID 13231
+
+Two different products share that ID:
+
+* `RTM_ORDC_REL_DPLY_PRC_ADDR_RSRV_<year>` (through 2025) — 33 columns, **has `RTORPA`**
+  and the reserve quantities.
+* `HIST_RT_SCED_PRC_ADDR_<year>` (2025, 2026) — 19 columns, only the *reliability
+  deployment* adders (`RTRDPA*`), **no `RTORPA`, no `PRC`** — and the 2025 file is empty.
+
+ERCOT split adders from reserves on **2025-12-05**, which is exactly why gridstatus's
+source carries the two contradictory comments "Adders and reserves stopped being
+published on December 5" and "Adders only started being published on December 5". The
+ingest pins the filename prefix so a future rename fails loudly instead of silently
+loading the wrong quantity.
+
+## Data defects found and how they are handled
+
+* **One corrupt interval.** 2024-06-25 16:30:13 carries `PRC = -675,037,184` MW against a
+  median of 9,031. That single value drags PRC's autocorrelation from 0.995 to -0.000.
+  Set to missing, excluded, documented. Not interpolated.
+* **24 of 105,408 intervals (0.02%)** are absent from the 2024 adder archive. Left as
+  explicit `NaN`.
+* **The 60-day disclosure is 15-minute, not 5-minute.** 96 intervals/day, 1,125 resources
+  each, not the ~288 SCED runs a day actually contains.
+* **283 of 283 operating days** ingested for 2024-03-24 → 2024-12-31 with zero failures.
 
 ## Rate limiting
 
-No documented ERCOT rate limit was found in the library or the readable docs (the docs site
-`docs.gridstatus.io` 301s to `opensource.gridstatus.io` and returns 403). `ErcotAPI`
-defaults to `sleep_seconds=0.2`, `max_retries=3`, `batch_size=1000`. Treat as unmeasured;
-be conservative on the first full-window pull.
+No documented ERCOT rate limit was found in the library or the readable docs (the docs
+site `docs.gridstatus.io` 301s to `opensource.gridstatus.io` and returns 403). The full
+ingest ran at roughly one 10 MB file per second across two parallel streams with no
+throttling, retries or errors observed.

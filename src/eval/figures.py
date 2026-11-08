@@ -212,3 +212,53 @@ def persistence_vs_horizon(table: pd.DataFrame, out_path: str) -> str:
     fig.savefig(out_path, dpi=200, facecolor=SURFACE)
     plt.close(fig)
     return out_path
+
+
+def persistence_by_month(table: pd.DataFrame, out_path: str, tau: float = 1.0, h: int = 6) -> str:
+    """How strong the trivial baseline is, month by month.
+
+    This is the context the headline result needs. Persistence is not a fixed bar: in a
+    month whose scarcity arrives as a few long, strongly autocorrelated episodes it is
+    very hard to beat, and in a month of scattered short spikes it is weak. The test
+    window happens to be the former.
+    """
+    from sklearn.metrics import average_precision_score
+    a = table["rtorpa"]
+    fut = a.shift(-h)
+    rows = []
+    for period, grp in a.groupby(a.index.to_period("M")):
+        f = fut.reindex(grp.index)
+        y = (f > tau)
+        m = grp.notna() & f.notna()
+        if y[m].sum() < 3:
+            rows.append({"month": str(period), "ap": np.nan, "pos": int(y[m].sum())})
+            continue
+        rows.append({"month": str(period),
+                     "ap": average_precision_score(y[m].astype(int), grp[m]),
+                     "pos": int(y[m].sum())})
+    df = pd.DataFrame(rows)
+
+    fig, ax = plt.subplots(figsize=(8.6, 3.9))
+    _style(ax)
+    xs = np.arange(len(df))
+    colors = [TIER_COLORS["T2"] if pd.notna(v) else GRID for v in df["ap"]]
+    ax.bar(xs, df["ap"].fillna(0), width=0.66, color=colors, edgecolor=SURFACE, linewidth=1.5)
+    for x, (v, n) in enumerate(zip(df["ap"], df["pos"])):
+        if pd.notna(v):
+            ax.annotate(f"{v:.2f}\nn={n}", xy=(x, v), xytext=(0, 4), textcoords="offset points",
+                        ha="center", fontsize=8, color=INK, linespacing=1.2)
+        else:
+            ax.annotate("too few\nspikes", xy=(x, 0.01), xytext=(0, 4), textcoords="offset points",
+                        ha="center", fontsize=7.5, color=INK_2, linespacing=1.2)
+    ax.set_xticks(xs)
+    ax.set_xticklabels(df["month"], rotation=45, ha="right", fontsize=9)
+    ax.set_ylabel("persistence PR-AUC", color=INK_2, fontsize=10)
+    ax.set_ylim(0, max(0.1, float(np.nanmax(df["ap"].to_numpy())) * 1.32))
+    ax.set_title(f"The trivial baseline is not a fixed bar  (tau = ${tau:g}, {h*5} min)",
+                 color=INK, fontsize=12, loc="left", pad=22)
+    ax.annotate("Months of long, autocorrelated scarcity episodes are nearly impossible to beat; months of scattered spikes are not.",
+                xy=(0, 1.06), xycoords="axes fraction", fontsize=8.5, color=INK_2)
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=200, facecolor=SURFACE)
+    plt.close(fig)
+    return out_path

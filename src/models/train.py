@@ -17,7 +17,7 @@ import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import GridSearchCV, TimeSeriesSplit
+from sklearn.model_selection import GridSearchCV, PredefinedSplit, TimeSeriesSplit
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
@@ -69,11 +69,30 @@ def fit_and_score(
     model_name: str,
     model_cfg: dict,
     seed: int,
+    val_mask: np.ndarray | None = None,
     n_splits: int = 3,
 ) -> tuple[np.ndarray, dict]:
-    """Tune on the TRAIN window only with forward-chaining CV, then score the test window."""
+    """Tune on the TRAIN window only, then score the test window.
+
+    Selection protocol. With only 65-133 positive intervals in the training window,
+    3-fold forward-chaining cross-validation leaves individual folds with a handful of
+    positives, and average precision computed on a handful of positives is far too noisy
+    to choose a hyperparameter by: it repeatedly selected C=0.01, the most heavily
+    shrunk model in the grid, which loses to a one-variable persistence rule. Passing
+    ``val_mask`` replaces that with a single fixed held-out validation window carved
+    from the end of the training period - more positives in one block, and the same
+    split for every tier and model, so nothing about the comparison changes between
+    tiers. ``refit=True`` then refits the winner on the whole training window.
+    """
     est, grid = make_model(model_name, model_cfg, seed)
-    cv = TimeSeriesSplit(n_splits=n_splits)
+
+    if val_mask is not None and val_mask.any() and (~val_mask).any():
+        # PredefinedSplit: -1 = always train, 0 = the single validation fold.
+        test_fold = np.where(val_mask, 0, -1)
+        cv = PredefinedSplit(test_fold)
+    else:
+        cv = TimeSeriesSplit(n_splits=n_splits)
+
     search = GridSearchCV(est, grid, scoring="average_precision", cv=cv, n_jobs=-1, refit=True)
     search.fit(X_train, y_train)
     scores = search.predict_proba(X_test)[:, 1]

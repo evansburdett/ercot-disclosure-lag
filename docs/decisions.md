@@ -70,14 +70,16 @@ spans the break and will set `tau` per regime.
 
 ## Deviations from the approved design, and why
 
-1. **T0 is narrower than specified.** The design calls for T0 = prices, system load,
-   weather, wind and solar. ERCOT deletes historical public load, wind, solar and weather
-   after 5–31 days, so a historical T0 of that breadth is not constructible from free
-   data. T0 here is **price + adder history + calendar**. Consequence, stated wherever the
-   gaps are quoted: **T2−T0 is an upper bound on the information gap.** We therefore also
-   report **T2−T1** and **T3−T1**, the conservative versions, since §2.2 defines T2 and T3
-   as extensions of T1 anyway. Recovering hourly load/wind/solar archives is the first
-   Stage B task.
+1. **T0 was narrower than specified, then fixed.** The design calls for T0 = prices,
+   system load, weather, wind and solar. ERCOT deletes the *rolling* public series after
+   5-31 days, so the first build had T0 = price + calendar only. A sweep of ERCOT's
+   product catalogue then found the missing series as free **annual archives**: hourly
+   system load, wind and solar output (RTID 13424), day-ahead ancillary service prices
+   (13091) and day-ahead hub prices (13060). T0 now includes all of them. Only weather is
+   still missing, and it acts on this system mainly through load, wind and solar.
+   Recorded as Amendment 1 in `preregistration.md`; it makes the gaps **harder** to find,
+   not easier.
+
 2. **The current adder is a T0 feature.** `RTORPA(t)` is genuinely public at time *t*, so
    T0 includes it and its history. This makes T0 at least as strong as the persistence
    baseline. Excluding it would have produced a strawman T0 and inflated every gap.
@@ -93,3 +95,29 @@ spans the break and will set `tau` per regime.
 5. **T3 lag is 60 days + 12 hours.** ERCOT posts operating day D at roughly D+60,
    05:20–11:20 CT. A flat 60-day lag would be unavailable for early-morning prediction
    times, so a 12-hour safety margin is added. Verified by test.
+
+## The persistence baseline dominates, and that is a finding
+
+The trivial rule "score each interval by the adder's current value" is extremely strong at
+a 30-minute horizon: **PR-AUC 0.53 at tau=$10 and 0.56 at tau=$1** on the Oct–Dec 2024 test
+window, against base rates of 0.0015 and 0.0045 (lifts of 342x and 123x).
+
+The first Stage A run had every learned tier *below* that line. Diagnosing it on a
+September validation split (Amendment 2 in `preregistration.md`) showed two things:
+
+1. **Models do beat persistence when persistence is weak.** On September, persistence
+   scores 0.185 and the tiers reach 0.24–0.39.
+2. **The test window is dominated by a few strongly autocorrelated episodes.** October and
+   November 2024 contain a handful of scarcity events whose adders stay elevated for
+   consecutive intervals, which is precisely the regime where persistence is unbeatable.
+
+So "no tier beats persistence on Oct–Dec" is partly a statement about that window, not only
+about the models. It is reported as such, with the September figures alongside, and it
+carries a substantive message for the paper: **a large share of short-horizon scarcity
+"prediction" is autocorrelation**, and any study of this kind that omits a persistence
+baseline will overstate what its models achieve.
+
+Consequence for the headline: the three tier gaps are differences between models that are
+themselves weaker than a one-variable rule in this window. We therefore report the gaps
+with their intervals **and** the persistence line on the same chart, rather than quoting
+gaps alone.

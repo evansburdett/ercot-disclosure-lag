@@ -65,6 +65,30 @@ def calendar_features(index: pd.DatetimeIndex) -> pd.DataFrame:
     )
 
 
+PERCENTILE_WINDOW = 2016   # 2016 five-minute intervals = 7 days of trailing history
+
+
+def _percentile_block(df: pd.DataFrame, cols: list[str], prefix: str,
+                      window: int = PERCENTILE_WINDOW) -> pd.DataFrame:
+    """Trailing percentile rank of each level feature - a scale-robust view.
+
+    WHY THIS EXISTS. Scarcity levels drift between seasons: training spikes reach
+    $848/MWh in August while the test window tops out near $163. A learner that splits on
+    absolute thresholds ("rtorpa > 50") transfers badly across that shift, while a
+    rank-based score is immune to it. Expressing each level as its percentile within the
+    trailing week keeps the information and drops the scale.
+
+    The window looks strictly backward (``rolling`` includes the current row and earlier
+    rows only), so this introduces no leakage. Selected on a September validation split,
+    never on the test window, and applied identically to every tier.
+    """
+    out = {}
+    for c in cols:
+        if c in df.columns:
+            out[f"{prefix}{c}_pct"] = df[c].rolling(window, min_periods=100).rank(pct=True)
+    return pd.DataFrame(out, index=df.index)
+
+
 def _history_block(df: pd.DataFrame, cols: list[str], lags, windows, prefix: str) -> pd.DataFrame:
     """Current value, backward lags, backward differences and backward rolling stats."""
     out = {}
@@ -82,22 +106,48 @@ def _history_block(df: pd.DataFrame, cols: list[str], lags, windows, prefix: str
     return pd.DataFrame(out, index=df.index)
 
 
-def tier0(interval_table: pd.DataFrame) -> pd.DataFrame:
-    """Public baseline: calendar plus prices and adders, all published in real time.
+def public_block(aligned_public: pd.DataFrame) -> pd.DataFrame:
+    """Hourly public series (load, wind, solar, day-ahead prices) plus hourly history.
+
+    These arrive hourly, so 5-minute lags inside the same hour carry no information.
+    Lags are taken at 12 and 24 intervals (1 h and 2 h).
+    """
+    out = {f"t0_{c}": aligned_public[c] for c in aligned_public.columns}
+    for c in aligned_public.columns:
+        s = aligned_public[c]
+        for L in (12, 24):
+            out[f"t0_{c}_lag{L}"] = s.shift(L)
+            out[f"t0_{c}_d{L}"] = s - s.shift(L)
+    return pd.DataFrame(out, index=aligned_public.index)
+
+
+def tier0(interval_table: pd.DataFrame, aligned_public: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Public baseline: calendar, prices and adders, system load, wind, solar, day-ahead.
 
     NOTE: RTORPA at time t IS public at time t. Including it (and its history) is what
     makes T0 an honest baseline rather than a strawman - T0 is at least as strong as the
     persistence baseline. Omitting it would inflate every tier gap.
+
+    ``aligned_public`` carries the free annual archives (system load, wind and solar
+    generation, day-ahead hub and ancillary-service prices), already aligned to this
+    index with their real availability rules. See src/data/public_t0.py.
     """
     cal = calendar_features(interval_table.index)
     hist = _history_block(interval_table, PRICE_FEATURES, PRICE_LAGS, PRICE_WINDOWS, "t0_")
-    return pd.concat([cal, hist], axis=1)
+    parts = [cal, hist, _percentile_block(interval_table, PRICE_FEATURES, "t0_")]
+    if aligned_public is not None and len(aligned_public.columns):
+        parts.append(public_block(aligned_public))
+        parts.append(_percentile_block(aligned_public, list(aligned_public.columns), "t0_"))
+    return pd.concat(parts, axis=1)
 
 
-def tier1(interval_table: pd.DataFrame) -> pd.DataFrame:
+def tier1(interval_table: pd.DataFrame, aligned_public: pd.DataFrame | None = None) -> pd.DataFrame:
     """T0 + public operational detail: reserve levels and online capability."""
-    base = tier0(interval_table)
-    res = _history_block(interval_table, RESERVE_FEATURES, RESERVE_LAGS, RESERVE_WINDOWS, "t1_")
+    base = tier0(interval_table, aligned_public)
+    res = pd.concat([
+        _history_block(interval_table, RESERVE_FEATURES, RESERVE_LAGS, RESERVE_WINDOWS, "t1_"),
+        _percentile_block(interval_table, RESERVE_FEATURES, "t1_"),
+    ], axis=1)
     # Reserve *margin* ratios: the ORDC curve is a function of reserve level, so the
     # ratio of reserves to online capability is the physically meaningful quantity.
     extra = pd.DataFrame(index=interval_table.index)
@@ -146,11 +196,12 @@ def build_tiers(
     safety_minutes: int,
     max_staleness_minutes: int,
     t3_safety_hours: int,
+    aligned_public: pd.DataFrame | None = None,
 ) -> dict[str, pd.DataFrame]:
     """Return {'T0': X0, 'T1': X1, 'T2': X2, 'T3': X3} on a common index."""
     idx = interval_table.index
-    x0 = tier0(interval_table)
-    x1 = tier1(interval_table)
+    x0 = tier0(interval_table, aligned_public)
+    x1 = tier1(interval_table, aligned_public)
 
     d_now = align_disclosure(disclosure, idx, pd.Timedelta(0), safety_minutes, max_staleness_minutes)
     d_lag = align_disclosure(
@@ -161,7 +212,12 @@ def build_tiers(
         max_staleness_minutes + lag_days * 24 * 60 + t3_safety_hours * 60,
     )
 
-    x2 = pd.concat([x1, d_now.add_prefix("t2_disc_")], axis=1)
-    x3 = pd.concat([x1, d_lag.add_prefix("t3_disc_")], axis=1)
+    # The same scale-robust treatment the public features get, so no tier is advantaged
+    # by the transform. Percentiles are taken over the already-aligned (and, for T3,
+    # already-lagged) series, so they stay backward-looking.
+    d_now_p = d_now.add_prefix("t2_disc_")
+    d_lag_p = d_lag.add_prefix("t3_disc_")
+    x2 = pd.concat([x1, d_now_p, _percentile_block(d_now_p, list(d_now_p.columns), "")], axis=1)
+    x3 = pd.concat([x1, d_lag_p, _percentile_block(d_lag_p, list(d_lag_p.columns), "")], axis=1)
 
     return {"T0": x0, "T1": x1, "T2": x2, "T3": x3}

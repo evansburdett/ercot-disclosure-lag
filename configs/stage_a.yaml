@@ -45,6 +45,9 @@ splits:
   # 0.00155). Both splits contain scarcity events, which is why the test window is
   # Oct-Dec (Oct max $58.29, Nov max $163.03) rather than a quieter stretch.
   train: [2024-05-23, 2024-09-30]
+  # A fixed held-out month inside the training window, used to pick hyperparameters for
+  # every tier and model identically. See Amendment 3 in docs/preregistration.md.
+  validation: [2024-09-01, 2024-09-30]
   test:  [2024-10-01, 2024-12-31]
 
 evaluation:

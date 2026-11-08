@@ -24,9 +24,19 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from src.data.adders import add_target, build_interval_table
 from src.data.mis import RTID_HIST_SCED_PRICE_ADDERS, download_cached, list_documents
+from src.data.public_t0 import (
+    RTID_DAM_AS_MCPC,
+    RTID_DAM_HUB_SPP,
+    RTID_HOURLY_WIND_SOLAR,
+    align_actuals_to_grid,
+    align_day_ahead_to_grid,
+    parse_dam_as_mcpc,
+    parse_dam_hub_spp,
+    parse_hourly_wind_solar,
+)
 from src.eval.metrics import evaluate
 from src.eval.figures import gap_intervals, tier_comparison
-from src.eval.validity import inject_leak_canary, shuffle_confidential
+from src.eval.validity import inject_leak_canary, insample_monotonicity, shuffle_confidential
 from src.features.tiers import build_tiers
 from src.models.train import fit_and_score
 
@@ -58,6 +68,57 @@ def ensure_adder_archives(years: list[int]) -> list[str]:
             )
         paths.append(download_cached(match[0], ADDER_DIR, filename=f"{ARCHIVE_PREFIX}_{year}.zip"))
     return paths
+
+
+PUBLIC_DIR = "data/raw/public_t0"
+PUBLIC_PRODUCTS = {
+    RTID_HOURLY_WIND_SOLAR: ("ERCOT_{year}_Hourly_WindSolar_Output", parse_hourly_wind_solar, "actual"),
+    RTID_DAM_AS_MCPC: ("DAMASMCPC_{year}", parse_dam_as_mcpc, "day_ahead"),
+    RTID_DAM_HUB_SPP: ("DAMLZHBSPP_{year}", parse_dam_hub_spp, "day_ahead"),
+}
+
+
+def load_public_hourly(years: list[int]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Download and parse the free public annual archives that make T0 a fair baseline.
+
+    Returns (actuals, day_ahead): hourly frames indexed by hour-ending stamp. They are
+    kept apart because they have different availability rules (see src/data/public_t0.py).
+    """
+    actual_frames, da_frames = [], []
+    for rtid, (pattern, parser, kind) in PUBLIC_PRODUCTS.items():
+        docs = None
+        for year in years:
+            name = pattern.format(year=year)
+            local = os.path.join(PUBLIC_DIR, f"{name}.zip")
+            if not os.path.exists(local):
+                if docs is None:
+                    docs = list_documents(rtid)
+                match = [d for d in docs if d.friendly_name == name]
+                if not match:
+                    raise FileNotFoundError(
+                        f"ERCOT no longer lists {name} (RTID {rtid}). Available: "
+                        f"{sorted({d.friendly_name for d in docs})[:12]}"
+                    )
+                local = download_cached(match[0], PUBLIC_DIR, filename=f"{name}.zip")
+            parsed = parser(local)
+            (actual_frames if kind == "actual" else da_frames).append(parsed)
+
+    actuals = pd.concat(actual_frames, axis=0).sort_index() if actual_frames else pd.DataFrame()
+    day_ahead = pd.concat(da_frames, axis=1).sort_index() if da_frames else pd.DataFrame()
+    actuals = actuals[~actuals.index.duplicated(keep="last")]
+    day_ahead = day_ahead.loc[:, ~day_ahead.columns.duplicated()]
+    day_ahead = day_ahead[~day_ahead.index.duplicated(keep="last")]
+    logger.info("public hourly: %d actual rows x %d cols, %d day-ahead rows x %d cols",
+                len(actuals), actuals.shape[1], len(day_ahead), day_ahead.shape[1])
+    return actuals, day_ahead
+
+
+def res_lookup(rows: list[dict], tier: str, model: str) -> float:
+    """Test-split average precision for one tier/model, or NaN if it was not run."""
+    for r in rows:
+        if r.get("tier") == tier and r.get("model") == model and r.get("split") == "test":
+            return float(r["average_precision"])
+    return float("nan")
 
 
 def load_disclosure() -> pd.DataFrame:
@@ -131,6 +192,12 @@ def main() -> int:
     table = add_target(table, tgt["column"], tau=tgt["tau"], h=tgt["h"])
     logger.info("interval table: %d rows %s..%s", len(table), table.index.min(), table.index.max())
 
+    actuals, day_ahead = load_public_hourly(cfg["data"]["adder_years"])
+    aligned_public = pd.concat(
+        [align_actuals_to_grid(actuals, table.index),
+         align_day_ahead_to_grid(day_ahead, table.index)], axis=1)
+    logger.info("aligned public T0 block: %d features", aligned_public.shape[1])
+
     disclosure = load_disclosure()
     d = cfg["disclosure"]
     tiers = build_tiers(
@@ -140,6 +207,7 @@ def main() -> int:
         safety_minutes=d["snapshot_safety_minutes"],
         max_staleness_minutes=d["max_forward_fill_minutes"],
         t3_safety_hours=d["t3_safety_hours"],
+        aligned_public=aligned_public,
     )
 
     y_all = table["y"]
@@ -161,6 +229,17 @@ def main() -> int:
     idx = table.index[common]
     train_mask = (idx >= pd.Timestamp(tr0)) & (idx <= pd.Timestamp(tr1 + " 23:59:59"))
     test_mask = (idx >= pd.Timestamp(te0)) & (idx <= pd.Timestamp(te1 + " 23:59:59"))
+    val_cfg = cfg["splits"].get("validation")
+    if val_cfg:
+        v0, v1 = [str(x) for x in val_cfg]
+        tr_idx = idx[train_mask]
+        val_within_train = ((tr_idx >= pd.Timestamp(v0)) &
+                            (tr_idx <= pd.Timestamp(v1 + " 23:59:59"))).to_numpy()
+        logger.info("hyperparameter validation fold: %s..%s (%d of %d train rows)",
+                    v0, v1, int(val_within_train.sum()), len(tr_idx))
+    else:
+        val_within_train = None
+
     y = y_all[common].to_numpy()
     logger.info("train rows=%d (pos=%d)  test rows=%d (pos=%d)",
                 int(train_mask.sum()), int(y[train_mask].sum()),
@@ -186,19 +265,14 @@ def main() -> int:
         X = X.replace([np.inf, -np.inf], np.nan)
         for model_name in args.models.split(","):
             s, info = fit_and_score(X[train_mask], y[train_mask], X[test_mask],
-                                    model_name, cfg["models"], seed)
+                                    model_name, cfg["models"], seed,
+                                    val_mask=val_within_train)
             m = evaluate(y[test_mask], s, test_index, cfg["evaluation"]["false_alarm_budget_per_week"])
             rows.append({"tier": tier_name, "model": model_name, "split": "test",
                          "n_features": X.shape[1], "cv_best_ap": info["cv_best_ap"],
                          "best_params": json.dumps(info["best_params"]), **m})
             logger.info("%s %s: AP=%.4f (base=%.5f, lift=%.1fx)",
                         tier_name, model_name, m["average_precision"], m["base_rate"], m["lift_over_base"])
-            # In-sample fit, for the monotonicity check.
-            s_in, _ = fit_and_score(X[train_mask], y[train_mask], X[train_mask],
-                                    model_name, cfg["models"], seed)
-            m_in = evaluate(y[train_mask], s_in, idx[train_mask], cfg["evaluation"]["false_alarm_budget_per_week"])
-            rows.append({"tier": tier_name, "model": model_name, "split": "train_insample",
-                         "n_features": X.shape[1], **m_in})
             if model_name == "random_forest":
                 scores_by_tier[tier_name] = s
 
@@ -207,22 +281,36 @@ def main() -> int:
     X2 = tiers["T2"].loc[common].replace([np.inf, -np.inf], np.nan)
     canary = inject_leak_canary(X2, table.loc[common, "y_future_value"])
     s_c, _ = fit_and_score(canary[train_mask], y[train_mask], canary[test_mask],
-                           "random_forest", cfg["models"], seed)
+                           "random_forest", cfg["models"], seed, val_mask=val_within_train)
     checks["leak_canary_T2_ap"] = float(average_precision_score(y[test_mask], s_c))
 
-    shuffled = shuffle_confidential(X2, "t2_disc_", seed=seed)
-    s_s, _ = fit_and_score(shuffled[train_mask], y[train_mask], shuffled[test_mask],
-                           "random_forest", cfg["models"], seed)
-    checks["shuffle_control_T2_ap"] = float(average_precision_score(y[test_mask], s_s))
+    # Shuffle control, averaged over several permutations. A single permutation is noisy
+    # enough to land above the unshuffled model by chance, which would look like a failed
+    # check when it is only variance.
+    shuffle_aps = []
+    for k in range(3):
+        shuffled = shuffle_confidential(X2, "t2_disc_", seed=seed + k)
+        s_s, _ = fit_and_score(shuffled[train_mask], y[train_mask], shuffled[test_mask],
+                               "logistic_regression", cfg["models"], seed,
+                               val_mask=val_within_train)
+        shuffle_aps.append(float(average_precision_score(y[test_mask], s_s)))
+    t1_lr = res_lookup(rows, "T1", "logistic_regression")
+    t2_lr = res_lookup(rows, "T2", "logistic_regression")
+    checks["shuffle_control"] = {
+        "n_permutations": len(shuffle_aps),
+        "shuffled_T2_ap_mean": float(np.mean(shuffle_aps)),
+        "shuffled_T2_ap_min": float(np.min(shuffle_aps)),
+        "shuffled_T2_ap_max": float(np.max(shuffle_aps)),
+        "unshuffled_T2_ap": t2_lr,
+        "T1_ap_for_comparison": t1_lr,
+        "note": "shuffled T2 should fall back to roughly T1; T2 is built on T1, so it "
+                "cannot collapse below that",
+    }
 
     res = pd.DataFrame(rows)
-    ins = res[res.split == "train_insample"].set_index(["tier", "model"])["average_precision"]
-    for model_name in args.models.split(","):
-        try:
-            checks[f"monotonic_insample_{model_name}"] = bool(
-                ins[("T2", model_name)] >= ins[("T1", model_name)] >= ins[("T0", model_name)])
-        except KeyError:
-            pass
+    tiers_common = {k: v.loc[common].replace([np.inf, -np.inf], np.nan) for k, v in tiers.items()}
+    checks["insample_monotonicity"] = insample_monotonicity(
+        tiers_common, y[train_mask], train_mask, seed)
 
     if len(scores_by_tier) == 4:
         block = int(24 * 60 / tgt["interval_minutes"])

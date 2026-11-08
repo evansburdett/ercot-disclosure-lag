@@ -29,3 +29,6 @@ reports/figures/*.png
 
 # Secrets
 .env
+
+# Node (slide generator)
+node_modules/

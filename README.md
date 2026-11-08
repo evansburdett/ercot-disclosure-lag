@@ -96,7 +96,7 @@ paper/        the written report
 data/         gitignored; regenerate with the ingest command
 ```
 
-## Three things that surprised us, and shaped the whole design
+## Four things that surprised us, and shaped the whole design
 
 1. **ERCOT's "public" real-time data is not archivally public.** It is deleted after
    5–31 days. The ORDC adder vanishes after 5.5 days. Multi-year history exists only in
@@ -109,6 +109,11 @@ data/         gitignored; regenerate with the ingest command
 3. **The disclosure is published at 15-minute cadence, not 5-minute.** ERCOT samples one
    SCED run per settlement interval (96/day, not 288), so T2/T3 features are coarser than
    the target and must be aligned with care.
+4. **The trivial baseline is very hard to beat, and it is not a fixed bar.** Scoring each
+   interval by the adder's *current* value reaches PR-AUC 0.53-0.56 on the test window —
+   but only 0.14 in May and 0.80 in November. A large share of short-horizon scarcity
+   "prediction" is autocorrelation, and any study of this kind that omits a persistence
+   baseline will overstate what its models achieve.
 
 Methodological choices and their reasons are in [`docs/decisions.md`](docs/decisions.md).
 What was fixed before any model was fitted is in
