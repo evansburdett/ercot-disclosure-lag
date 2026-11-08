@@ -174,3 +174,112 @@ competently tuned, so the finding is about information rather than about a broke
 
 **Unchanged.** Target, both `tau` values, `h`, train/test split dates, metric, the grid
 itself, the bootstrap procedure, and the list of results to report.
+
+---
+
+# Preregistration — Stage B
+
+**Committed 2026-11-08, before any Stage B model was fitted.** Written after measuring the
+label distribution on both sides of the structural break, but before fitting anything on
+the Stage B window. Everything under "Results to report" is reported whether or not it
+is flattering.
+
+## Window
+
+Prediction times **2024-05-23 → 2025-12-04**, about 18.5 months. Both ends are forced:
+
+* the earliest date with any T3 coverage is 2024-05-23 (disclosure archive starts
+  2024-03-24; T3 at *t* needs day *t*−60);
+* `RTM_ORDC_REL_DPLY_PRC_ADDR_RSRV` — the only free source of RTORPA *and* the reserve
+  quantities at 5-minute resolution — ends **2025-12-04**, when ERCOT split the product.
+
+This is the specification's "two years spanning the January 2025 change", as close as
+ERCOT's published data permits: ~7 months before the change and ~11 after.
+
+## The January 2025 ORDC change — DECIDE, resolved
+
+Measured on this window:
+
+| regime | nonzero RTORPA | 90th pct of nonzero | 95th pct | max |
+|---|---|---|---|---|
+| pre (2024-05-23 → 2024-12-31) | 3.41% | **$2.97** | $10.00 | $832.94 |
+| post (2025-01-01 → 2025-12-04) | 1.54% | **$0.51** | $2.37 | $4,969.39 |
+
+A fixed dollar threshold therefore means materially different physical conditions on
+either side. **Decision: the primary label uses a per-regime quantile threshold** — the
+same rule (a given percentile of the nonzero adder) applied separately within each
+regime, so "scarcity" denotes the same statistical event on both sides. Fixed-dollar
+thresholds are retained in the grid as a robustness view and reported alongside, not
+instead.
+
+## Splits — time-based, and deliberately across the break
+
+| split | dates | rows | regime |
+|---|---|---|---|
+| train | 2024-05-23 → 2024-10-31 | 46,656 | pre |
+| validation (hyperparameters) | 2024-11-01 → 2024-12-31 | 17,568 | pre |
+| test | 2025-01-01 → 2025-12-04 | 97,344 | post |
+
+Training and tuning happen **entirely before** the ORDC change; evaluation happens
+**entirely after** it. This makes the structural break part of the design rather than a
+nuisance, and it answers a sharper question than Stage A could: does the information
+value of the confidential data survive a change in market rules?
+
+Validation sits in November–December 2024 because that is where pre-break positives are;
+an earlier attempt to validate inside 2025 left as few as 1 positive interval.
+
+## The (tau, h) grid — every cell reported
+
+`h ∈ {1, 3, 6, 12}` five-minute intervals (5 / 15 / 30 / 60 minutes ahead).
+
+`tau ∈ {regime_q90, regime_q95, fixed_$1, fixed_$10}` — 16 cells. Measured positive
+counts at h = 6:
+
+| tau | pre $ | post $ | train | val | test |
+|---|---|---|---|---|---|
+| regime_q90 | 2.97 | 0.51 | 182 | 37 | 150 |
+| regime_q95 | 10.00 | 2.37 | 81 | 26 | 75 |
+| fixed_$1 | 1.00 | 1.00 | 245 | 48 | 109 |
+| fixed_$10 | 10.00 | 10.00 | 81 | 26 | 28 |
+
+`regime_q99` was considered and **dropped before fitting**: it leaves 8 training
+positives, too few to fit anything honestly. `fixed_$25` is dropped for the same reason
+(11 test positives). The reference cell for anything that needs a single cell is
+**(regime_q90, h = 6)**.
+
+## Models
+
+All four, per the specification: regularized logistic regression, decision tree, random
+forest, and a small PyTorch MLP.
+
+## Tuning budget
+
+Identical grid per tier, selected on the fixed November–December 2024 validation window,
+winner refitted on the training window. **Hyperparameters are tuned once per
+(tier, model) at the reference cell and then held fixed across all 16 grid cells.** Doing
+a fresh search in every cell would mean 320 searches on a laptop; holding them fixed is
+applied identically to every tier, so it cannot bias the tier comparison. This is a
+deliberate deviation from "same tuning budget per cell" and is recorded here rather than
+discovered later.
+
+## Results to report — every cell, not the best one
+
+1. PR-AUC with base rate and lift for T0, T1, T2, T3 × 4 models × all 16 grid cells.
+2. The persistence baseline in every cell.
+3. The three headline gaps **T2−T0**, **T3−T0**, **T2−T3**, each with a 95% paired block
+   bootstrap interval, in every cell — plus **T2−T1** and **T3−T1**.
+4. Validity checks on the full window: leak canary, shuffle control, in-sample
+   monotonicity, timestamp alignment.
+5. Permutation importance on the T2 model at the reference cell, to identify which
+   hidden variables carry signal.
+6. A statement of whether the Stage A finding (T2 − T0 clears zero, T3 − T0 does not)
+   reproduces on the Stage B window and across the regime change.
+
+## Interpretation rules, unchanged from Stage A
+
+* A null result is an acceptable outcome and is reported as one.
+* "T2 ≈ T0" and "T2 > T0 but T3 ≈ T0" are different findings and are never blurred.
+* No tuning only the T2 model, no adding features until a gap appears, no switching
+  metrics. Deviations get written down here with reasons.
+* The persistence baseline is reported in every cell. Any tier that loses to it is
+  described as losing to it.
