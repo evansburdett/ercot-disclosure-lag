@@ -233,8 +233,8 @@ def main() -> int:
     if val_cfg:
         v0, v1 = [str(x) for x in val_cfg]
         tr_idx = idx[train_mask]
-        val_within_train = ((tr_idx >= pd.Timestamp(v0)) &
-                            (tr_idx <= pd.Timestamp(v1 + " 23:59:59"))).to_numpy()
+        val_within_train = np.asarray((tr_idx >= pd.Timestamp(v0)) &
+                                      (tr_idx <= pd.Timestamp(v1 + " 23:59:59")))
         logger.info("hyperparameter validation fold: %s..%s (%d of %d train rows)",
                     v0, v1, int(val_within_train.sum()), len(tr_idx))
     else:
