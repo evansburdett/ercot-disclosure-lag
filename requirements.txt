@@ -1,0 +1,12 @@
+PyYAML==6.0.3
+duckdb==2.0.0
+gridstatus==0.37.0
+matplotlib==3.11.2
+numpy==2.5.4
+pandas==2.3.3
+polars==2.1.0
+pyarrow==26.0.1
+pytest==9.2.0
+requests==2.34.2
+scikit-learn==1.9.1
+tqdm==4.70.1

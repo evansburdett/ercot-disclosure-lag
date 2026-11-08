@@ -1,0 +1,31 @@
+# Data: never committed. Regenerate with `python run.py ingest`.
+data/
+!data/.gitkeep
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+
+# macOS
+.DS_Store
+
+# LaTeX build artifacts
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.synctex.gz
+paper/*.fdb_latexmk
+paper/*.fls
+
+# Run outputs that are regenerable (the results table itself IS committed)
+reports/figures/*.png
+!reports/figures/.gitkeep
+
+# Secrets
+.env

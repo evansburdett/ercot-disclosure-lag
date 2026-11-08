@@ -1,0 +1,80 @@
+"""Model fitting for the tier comparison.
+
+WHY SIMPLE MODELS FIRST
+-----------------------
+Logistic regression and a decision tree come before the random forest on purpose. If a
+regularized linear model on T2 beats a random forest on T0, the gain is attributable to
+*information* rather than to model capacity - which is precisely this paper's claim.
+Every tier gets the same feature pipeline, the same time-based splits and the same
+tuning budget, so nothing differs across tiers except the information available.
+"""
+from __future__ import annotations
+
+import logging
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import GridSearchCV, TimeSeriesSplit
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.tree import DecisionTreeClassifier
+
+logger = logging.getLogger(__name__)
+
+
+def make_model(name: str, cfg: dict, seed: int):
+    """Return (estimator, param_grid). Grids are identical across tiers by construction."""
+    if name == "logistic_regression":
+        pipe = Pipeline([
+            ("impute", SimpleImputer(strategy="median")),
+            ("scale", StandardScaler()),
+            ("clf", LogisticRegression(
+                max_iter=cfg["logistic_regression"]["max_iter"],
+                class_weight=cfg["logistic_regression"]["class_weight"],
+                random_state=seed,
+            )),
+        ])
+        return pipe, {"clf__C": cfg["logistic_regression"]["C"]}
+
+    if name == "decision_tree":
+        pipe = Pipeline([
+            ("impute", SimpleImputer(strategy="median")),
+            ("clf", DecisionTreeClassifier(class_weight="balanced", random_state=seed)),
+        ])
+        return pipe, {"clf__max_depth": [4, 8, 16, None], "clf__min_samples_leaf": [5, 20]}
+
+    if name == "random_forest":
+        rf = cfg["random_forest"]
+        pipe = Pipeline([
+            ("impute", SimpleImputer(strategy="median")),
+            ("clf", RandomForestClassifier(
+                n_estimators=rf["n_estimators"],
+                class_weight=rf["class_weight"],
+                random_state=seed,
+                n_jobs=-1,
+            )),
+        ])
+        return pipe, {"clf__max_depth": rf["max_depth"], "clf__min_samples_leaf": rf["min_samples_leaf"]}
+
+    raise ValueError(f"unknown model {name}")
+
+
+def fit_and_score(
+    X_train: pd.DataFrame,
+    y_train: np.ndarray,
+    X_test: pd.DataFrame,
+    model_name: str,
+    model_cfg: dict,
+    seed: int,
+    n_splits: int = 3,
+) -> tuple[np.ndarray, dict]:
+    """Tune on the TRAIN window only with forward-chaining CV, then score the test window."""
+    est, grid = make_model(model_name, model_cfg, seed)
+    cv = TimeSeriesSplit(n_splits=n_splits)
+    search = GridSearchCV(est, grid, scoring="average_precision", cv=cv, n_jobs=-1, refit=True)
+    search.fit(X_train, y_train)
+    scores = search.predict_proba(X_test)[:, 1]
+    return scores, {"best_params": search.best_params_, "cv_best_ap": float(search.best_score_)}
