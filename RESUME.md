@@ -131,19 +131,23 @@ scale-free form it reads **0.9968**, so the pipeline is sound.
 `paper/report.tex` builds clean to PDF (`latexmk -pdf report.tex`, zero undefined
 citations). All five sections written. Five references verified against publisher records.
 
-### ONE DECISION LEFT: which result does the Nov 10 talk show?
+### Deliverables — both rebuilt around Stage B
 
-`reports/ERCOT_disclosure_lag_presentation.pptx` currently presents **Stage A**, whose
-headline Stage B contradicts. Options:
+`reports/ERCOT_disclosure_lag_presentation.pptx` — **12 slides, Stage B**. Validates
+clean, geometry audited, no stretched images. Its narrative centre is slide 9, "The two
+models disagree, and that is the result": the preregistered random forest side by side
+with the logistic regression, and an honest explanation of why we report the inconclusive
+preregistered answer first. Slide 12 states the correction to our own pilot.
 
-1. **Rebuild the deck around Stage B** — more honest, but the deck's narrative (and
-   `scripts/build_deck.js`, which reads `stage_a_pilot`) was written around the Stage A
-   framing and needs rework.
-2. **Keep Stage A and relabel** — defensible only if the slides say plainly that it is a
-   preliminary pilot superseded by the full study.
+The Stage A generator is preserved at `scripts/build_deck_stage_a.js` if the pilot deck
+is ever needed again.
 
-Do not present Stage A's "the delay destroys the value" claim as a finding; the fuller
-analysis does not support it.
+Rebuild either with:
+
+```bash
+./.venv/bin/python -m src.eval.deck_data_b   # Stage B numbers -> reports/deck_data_stage_b.json
+make deck
+```
 
 ## Things a newcomer will otherwise trip over
 

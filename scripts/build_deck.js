@@ -12,9 +12,8 @@ const pptxgen = require("pptxgenjs");
 const { applyTheme } = require(process.env.PPTX_SKILL + "/scripts/apply_theme.js");
 
 const ROOT = path.resolve(__dirname, "..");
-const DATA = JSON.parse(fs.readFileSync(path.join(ROOT, "reports/deck_data.json"), "utf8"));
-const P = DATA["stage_a_pilot"];
-const S = DATA["stage_a_tau1"];
+const B = JSON.parse(fs.readFileSync(path.join(ROOT, "reports/deck_data_stage_b.json"), "utf8"));
+const REF = B.reference;
 const FIG = path.join(ROOT, "reports/figures");
 
 const THEME = {
@@ -106,39 +105,9 @@ const pct = (v) => `${(100 * v).toFixed(2)}%`;
 const f3 = (v) => (v >= 0 ? "+" : "") + v.toFixed(3);
 const gapOf = (d, name) => d.gaps.find((g) => g.gap === name);
 
-/** The headline sentence, chosen by the intervals rather than written by hand.
- *  Deliberately conservative: it never claims more than the intervals support. */
-function headlineVerdict(d) {
-  const t2t0 = gapOf(d, "T2-T0"), t3t0 = gapOf(d, "T3-T0"), t2t3 = gapOf(d, "T2-T3");
-  if (!t2t0) return "No interval was computed.";
-  const pos = (g) => g && g.verdict === "positive";
-  const zero = (g) => g && g.verdict === "includes zero";
-  if (pos(t2t0) && zero(t3t0)) {
-    return pos(t2t3)
-      ? "The confidential data beats the public baseline, and the 60-day delay destroys that advantage."
-      : "The confidential data beats the public baseline; its 60-day-old version does not. T2 vs T3 alone does not reach significance, so the delay is the likely cause rather than a settled one.";
-  }
-  if (pos(t2t0) && pos(t3t0)) {
-    return "The confidential data helps, and a usable part of it survives the 60-day delay.";
-  }
-  if (zero(t2t0) && zero(t3t0)) {
-    return "No tier gap clears zero: on this window the hidden data adds nothing detectable.";
-  }
-  if (pos(t2t3)) {
-    return "Contemporaneous access beats 60-day-old access, even where neither clears the public baseline.";
-  }
-  return "The intervals do not separate the tiers on this window.";
-}
-
-/** The caveat that must travel with the headline. */
-function persistenceCaveat(d, model) {
-  const p = d.tiers.persistence && d.tiers.persistence.current_adder;
-  if (!p) return "";
-  const best = Math.max(...["T0", "T1", "T2", "T3"].map((t) => (d.tiers[t] && d.tiers[t][model]) ? d.tiers[t][model].ap : 0));
-  return best > p.ap
-    ? `The best tier (${best.toFixed(3)}) also beats the trivial persistence rule (${p.ap.toFixed(3)}).`
-    : `Important caveat: no tier beats the trivial persistence rule (${p.ap.toFixed(3)} vs best ${best.toFixed(3)}). The gap between tiers is real; the absolute skill is not yet competitive.`;
-}
+const gLR = (k) => B.gaps_lr.reference[k];
+const cLR = (k) => B.gaps_lr.counts[k];
+const cRF = (k) => B.gaps_rf.counts[k];
 
 /* ----------------------------------------------------------- 1. title */
 pres.addSection({ title: "Opening" });
@@ -148,10 +117,11 @@ s.addText("Measuring the Information Value of\nERCOT's 60-Day Disclosure Lag",
 s.addText([
   { text: "Evan Burdett  ·  Aubrey Foote", options: { bold: true, breakLine: true } },
   { text: "COMP 5630/6630  ·  Auburn University  ·  Fall 2026", options: { breakLine: true } },
-  { text: "Preliminary results — pilot window, 2024", options: { italic: true, color: THEME.colors.accent3 } },
+  { text: `Full study: ${B.window.start} to ${B.window.end}, spanning a change in market rules`,
+    options: { italic: true, color: THEME.colors.accent3 } },
 ], { placeholder: "body" });
-s.addNotes("Our question: ERCOT hides detailed market data for 60 days. We measure how much " +
-  "predictive value is sitting behind that delay. Results today are preliminary - one window, 2024.");
+s.addNotes("ERCOT hides detailed market data for 60 days. We measure how much predictive value " +
+  "sits behind that delay. 18 months of data, trained before a rule change and tested after it.");
 
 /* ------------------------------------------------- 2. the question */
 pres.addSection({ title: "The question" });
@@ -162,14 +132,14 @@ const steps = [
   ["2", "ERCOT dispatches", "ERCOT picks the cheapest combination that keeps the lights on. The bids stay confidential."],
   ["3", "60 days later, it all becomes public", "Unit-level offers, telemetry and dispatch detail are published — two months after they mattered."],
 ];
-steps.forEach(([n, head, body], i) => {
+steps.forEach(([n, head2, body], i) => {
   const y = 1.6 + i * 1.65;
   card(s, { x: 0.7, y, w: 12.0, h: 1.4 });
   s.addShape(pres.ShapeType.ellipse, { x: 1.0, y: y + 0.33, w: 0.75, h: 0.75,
     fill: { color: THEME.colors.accent1 }, objectName: `step_${n}` });
   s.addText(n, { x: 1.0, y: y + 0.33, w: 0.75, h: 0.75, fontSize: 24, bold: true,
     color: C.background1, align: "center", valign: "middle", margin: 0, isTextBox: true });
-  s.addText(head, { x: 2.0, y: y + 0.22, w: 10.2, h: 0.4, fontSize: 18, bold: true,
+  s.addText(head2, { x: 2.0, y: y + 0.22, w: 10.2, h: 0.4, fontSize: 18, bold: true,
     color: THEME.colors.dk2, margin: 0, isTextBox: true });
   s.addText(body, { x: 2.0, y: y + 0.66, w: 10.2, h: 0.6, fontSize: 13,
     color: C.text1, margin: 0, isTextBox: true });
@@ -177,7 +147,7 @@ steps.forEach(([n, head, body], i) => {
 s.addText("So: how much better could you forecast a price spike if you could see the hidden data — and does the 60-day-old version still help?",
   { x: 0.7, y: 6.45, w: 12.0, h: 0.45, fontSize: 14, italic: true, bold: true,
     color: THEME.colors.accent1, margin: 0, isTextBox: true });
-s.addNotes("Keep this plain. The audience has no power-market background. The punchline is the italic line.");
+s.addNotes("Keep this plain. The audience has no power-market background. The italic line is the question.");
 
 /* ------------------------------------------------- 3. what we predict */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The question" });
@@ -186,21 +156,21 @@ card(s, { x: 0.7, y: 1.5, w: 12.0, h: 1.15 });
 s.addText([
   { text: "y(t) = 1   if   ", options: { fontSize: 20, color: C.text1 } },
   { text: "RTORPA", options: { fontSize: 20, bold: true, color: THEME.colors.accent1 } },
-  { text: `(t + ${P.h_minutes} min)  >  $${P.tau}/MWh`, options: { fontSize: 20, color: C.text1 } },
+  { text: `(t + ${REF.h_minutes} min)  >  threshold`, options: { fontSize: 20, color: C.text1 } },
 ], { x: 1.1, y: 1.72, w: 11.2, h: 0.7, margin: 0, isTextBox: true });
 s.addText("RTORPA is ERCOT's scarcity adder: when spare generating capacity runs low, ERCOT adds a premium on top of the energy price.",
   { x: 0.7, y: 2.85, w: 12.0, h: 0.5, fontSize: 14, color: C.text1, margin: 0, isTextBox: true });
 s.addText([
   { text: "Why the adder and not the electricity price?", options: { bold: true, breakLine: true, fontSize: 15 } },
-  { text: "The adder reflects scarcity across the whole system. A local price also moves because of transmission congestion, which would muddy the question we are asking.",
+  { text: "The adder reflects scarcity across the whole system. A local price also moves because of transmission congestion, which would muddy the question.",
     options: { fontSize: 14 } },
 ], { x: 0.7, y: 3.45, w: 7.3, h: 1.4, color: C.text1, margin: 0, isTextBox: true });
-stat(s, { x: 8.6, y: 3.45, w: 4.1, value: `1 in ${P.one_in}`, label:
-  `intervals are "spikes" at this threshold — base rate ${P.base_rate.toFixed(5)} (${P.n_positive} of ${P.n_test} test intervals)` });
-s.addText("Because spikes are this rare, we report PR-AUC against the base rate — never accuracy, and ROC-AUC only as a diagnostic.",
+stat(s, { x: 8.6, y: 3.45, w: 4.1, value: `1 in ${REF.one_in}`,
+  label: `intervals are spikes — base rate ${REF.base_rate.toFixed(5)} (${REF.n_positive} of ${REF.n_test} test intervals)` });
+s.addText("Because spikes are this rare we report PR-AUC against the base rate, never accuracy. ROC-AUC exceeds 0.97 for models whose PR-AUC is under 0.3.",
   { x: 0.7, y: 6.3, w: 12.0, h: 0.5, fontSize: 13, italic: true, color: THEME.colors.accent5,
     margin: 0, isTextBox: true });
-s.addNotes(`Base rate is ${P.base_rate.toFixed(5)}. Stress that a PR-AUC of 0.2 here is ~${Math.round(0.2 / P.base_rate)}x better than guessing.`);
+s.addNotes(`No-skill here is ${REF.base_rate.toFixed(5)}, not 0.5.`);
 
 /* ------------------------------------------------- 4. the four tiers */
 pres.addSection({ title: "Design" });
@@ -231,12 +201,9 @@ tierDefs.forEach(([code, name, body, avail, col], i) => {
 });
 s.addText("Three numbers are the whole point", { x: 0.7, y: 5.0, w: 12.0, h: 0.4,
   fontSize: 16, bold: true, color: THEME.colors.dk2, margin: 0, isTextBox: true });
-const gapDefs = [
-  ["T2 − T0", "what the hidden data is worth in principle — the cost of the lag"],
-  ["T3 − T0", "what you can actually capture today from public archives"],
-  ["T2 − T3", "how much value the 60-day delay destroys"],
-];
-gapDefs.forEach(([g, d], i) => {
+[["T2 − T0", "what the hidden data is worth in principle"],
+ ["T3 − T0", "what you can actually capture today from public archives"],
+ ["T2 − T3", "how much value the 60-day delay destroys"]].forEach(([g, d], i) => {
   s.addText([
     { text: g + "   ", options: { bold: true, color: THEME.colors.accent1 } },
     { text: d, options: { color: C.text1 } },
@@ -270,107 +237,135 @@ s.addText([
           "An outside researcher can study the confidential data more easily than the public data it must be compared against.",
     options: { fontSize: 14, color: C.text1 } },
 ], { x: 1.0, y: 4.95, w: 11.4, h: 1.2, margin: 0, isTextBox: true, lineSpacing: 20 });
-s.addNotes("This is a finding in its own right, not just an obstacle. We found the target in a free " +
-  "annual archive product (RTID 13231) that the standard Python library has no constant for. No credentials used.");
+s.addNotes("We found the target in a free annual archive (RTID 13231). No credentials used anywhere.");
 
-/* ------------------------------------------------- 6. horizon choice */
+/* ------------------------------------------------- 6. horizon */
 s = pres.addSlide({ masterName: "CHART", sectionTitle: "What the data forced" });
 s.addText("Why we forecast 30 minutes ahead", { placeholder: "title" });
 s.addImage({ path: path.join(FIG, "persistence_vs_horizon.png"), x: 0.7, y: 1.35, w: 7.4, h: 4.4 });
 card(s, { x: 8.4, y: 1.35, w: 4.3, h: 4.4 });
+const bh = B.persistence_beaten.by_horizon;
 s.addText([
   { text: "The trivial baseline\n", options: { bold: true, fontSize: 16, color: THEME.colors.dk2, breakLine: true } },
   { text: "\"the adder will be high in 5 minutes because it is high now\" already scores 0.91.\n\n",
     options: { fontSize: 13, breakLine: true } },
-  { text: "At that horizon every tier looks identical and the experiment shows nothing.\n\n",
-    options: { fontSize: 13, breakLine: true } },
-  { text: `At ${P.h_minutes} minutes persistence drops to about 0.58, leaving room for information to matter.`,
-    options: { fontSize: 13, bold: true, color: THEME.colors.accent1 } },
-], { x: 8.7, y: 1.6, w: 3.7, h: 3.9, color: C.text1, margin: 0, isTextBox: true });
-s.addNotes("We picked the horizon from measured persistence before fitting any tier model.");
+  { text: "Our models beat it only at the longer horizons:\n", options: { fontSize: 13, breakLine: true } },
+  { text: `  5 min  ${bh[1] || 0}/4 cells\n  15 min ${bh[3] || 0}/4\n  30 min ${bh[6] || 0}/4\n  60 min ${bh[12] || 0}/4\n\n`,
+    options: { fontSize: 13, bold: true, color: THEME.colors.accent1, breakLine: true } },
+  { text: "At 5 and 15 minutes nothing we fitted beats simply reading off the current adder.",
+    options: { fontSize: 12.5, italic: true, color: THEME.colors.accent4 } },
+], { x: 8.7, y: 1.6, w: 3.7, h: 4.0, color: C.text1, margin: 0, isTextBox: true });
+s.addNotes("The horizon was chosen from measured persistence before any tier model was fitted. " +
+  "This slide is also an honesty slide: short-horizon scarcity forecasting is largely autocorrelation.");
 
-/* ------------------------------------------------- 7. rarity */
+/* ------------------------------------------------- 7. rarity + break */
 s = pres.addSlide({ masterName: "CHART", sectionTitle: "What the data forced" });
 s.addText("Scarcity is rare, and the rules changed", { placeholder: "title" });
-s.addImage({ path: path.join(FIG, "target_distribution.png"), x: 0.7, y: 1.5, w: 12.0, h: 4.0 });
+// Box matches the figure's own 2.564 aspect ratio; a 12.0 x 4.0 box stretched it 17%.
+s.addImage({ path: path.join(FIG, "target_distribution.png"), x: 1.54, y: 1.5, w: 10.26, h: 4.0 });
 s.addText([
-  { text: "Left: ", options: { bold: true } },
-  { text: "the adder is zero most of the time; when nonzero it is usually tiny.    " },
-  { text: "Right: ", options: { bold: true } },
-  { text: "ERCOT changed its ORDC parameters in January 2025 — scarcity frequency collapses. Our pilot window stays entirely before that break." },
-], { x: 0.7, y: 5.7, w: 12.0, h: 0.8, fontSize: 13, color: C.text1, margin: 0, isTextBox: true });
-s.addNotes("The January 2025 parameter change is a real structural break. Stage A avoids it; Stage B will span it with a per-regime threshold.");
+  { text: "In January 2025 ERCOT changed the ORDC parameters. ", options: { bold: true } },
+  { text: `The share of intervals with a nonzero adder fell from 3.41% to 1.54%, and the 90th percentile of the nonzero adder fell from $2.97 to $${REF.tau_post.toFixed(2)}. ` },
+  { text: "So we train and tune entirely BEFORE the change and test entirely AFTER it, with the threshold set per regime.",
+    options: { bold: true } },
+], { x: 0.7, y: 5.7, w: 12.0, h: 0.9, fontSize: 13, color: C.text1, margin: 0, isTextBox: true });
+s.addNotes("This turns the structural break into part of the design: does the information value survive a rule change?");
 
-/* ------------------------------------------------- 8. headline result */
+/* ------------------------------------------------- 8. result */
 pres.addSection({ title: "Results" });
 s = pres.addSlide({ masterName: "CHART", sectionTitle: "Results" });
-s.addText("Result: does hidden information help?", { placeholder: "title" });
-const rfFig = path.join(FIG, "tiers_stage_a_pilot_random_forest.png");
-const lrFig = path.join(FIG, "tiers_stage_a_pilot_logistic_regression.png");
-s.addImage({ path: fs.existsSync(rfFig) ? rfFig : lrFig, x: 0.7, y: 1.35, w: 8.1, h: 4.9 });
-const model = fs.existsSync(rfFig) ? "random_forest" : "logistic_regression";
+s.addText("Result at the reference setting", { placeholder: "title" });
+s.addImage({ path: path.join(FIG, "tiers_stage_b_logistic_regression.png"), x: 0.7, y: 1.35, w: 8.1, h: 4.9 });
 card(s, { x: 9.1, y: 1.35, w: 3.6, h: 4.9 });
-const tl = [];
+const tl = [{ text: "Logistic regression\nPR-AUC (lift)\n\n", options: { bold: true, fontSize: 14, color: THEME.colors.dk2, breakLine: true } }];
 ["T0", "T1", "T2", "T3"].forEach((t) => {
-  const v = P.tiers[t] && P.tiers[t][model];
+  const v = B.tiers[t] && B.tiers[t].logistic_regression;
   if (v) tl.push({ text: `${t}   ${v.ap.toFixed(3)}   (${Math.round(v.lift)}x)\n`,
-    options: { fontSize: 14, bold: t === "T2" || t === "T3", breakLine: true,
+    options: { fontSize: 14, bold: t === "T2", breakLine: true,
       color: t === "T2" ? THEME.colors.accent4 : THEME.colors.dk2 } });
 });
-s.addText([{ text: "PR-AUC (lift over base)\n\n", options: { bold: true, fontSize: 15, color: THEME.colors.dk2, breakLine: true } }, ...tl],
-  { x: 9.4, y: 1.6, w: 3.0, h: 2.6, margin: 0, isTextBox: true });
-const persAP = (P.tiers.persistence && P.tiers.persistence.current_adder) ? P.tiers.persistence.current_adder.ap : null;
-const bestAP = Math.max(...["T0","T1","T2","T3"].map((t) => (P.tiers[t] && P.tiers[t][model]) ? P.tiers[t][model].ap : 0));
-if (persAP !== null) {
-  s.addText([
-    { text: (bestAP > persAP ? "Best tier beats persistence\n" : "No tier beats persistence\n"),
-      options: { bold: true, fontSize: 13, color: bestAP > persAP ? THEME.colors.accent1 : THEME.colors.accent4, breakLine: true } },
-    { text: `persistence ${persAP.toFixed(3)}  vs  best ${bestAP.toFixed(3)}`, options: { fontSize: 12, color: THEME.colors.accent5 } },
-  ], { x: 9.4, y: 4.15, w: 3.0, h: 0.8, margin: 0, isTextBox: true });
-}
-s.addText(`Base rate ${P.base_rate.toFixed(5)}\n${P.n_positive} spikes in ${P.n_test} test intervals\n\nTest window ${P.test_window[0]} to ${P.test_window[1]}`,
-  { x: 9.4, y: 5.0, w: 3.0, h: 1.1, fontSize: 12, color: THEME.colors.accent5, margin: 0, isTextBox: true });
-s.addNotes("Read every PR-AUC next to the base rate. The dashed line is no-skill. T2 is hatched because it is not achievable in real time.");
+const persAP = B.tiers.persistence.current_adder.ap;
+tl.push({ text: `\npersistence ${persAP.toFixed(3)}\n`, options: { fontSize: 13, color: THEME.colors.accent5, breakLine: true } });
+s.addText(tl, { x: 9.4, y: 1.6, w: 3.0, h: 3.3, margin: 0, isTextBox: true });
+s.addText(`Base rate ${REF.base_rate.toFixed(5)}\n${REF.n_positive} spikes in ${REF.n_test} intervals\n\nTest: the entire post-change regime, ${B.splits.test[0]} to ${B.splits.test[1]}`,
+  { x: 9.4, y: 5.0, w: 3.0, h: 1.2, fontSize: 11.5, color: THEME.colors.accent5, margin: 0, isTextBox: true });
+s.addText("Ordered exactly as the hypothesis predicts — and, unlike our pilot, the models now beat the trivial baseline.",
+  { x: 0.7, y: 6.3, w: 8.1, h: 0.4, fontSize: 12.5, italic: true, color: THEME.colors.accent1,
+    margin: 0, isTextBox: true });
+s.addNotes("T2 hatched: not available in real time. Read every PR-AUC against the base rate on the dashed line.");
 
-/* ------------------------------------------------- 9. gaps */
+/* ------------------------------------------------- 9. models disagree */
 s = pres.addSlide({ masterName: "CHART", sectionTitle: "Results" });
-s.addText("Do the gaps clear zero?", { placeholder: "title" });
-s.addImage({ path: path.join(FIG, "gaps_stage_a_pilot.png"), x: 0.7, y: 1.4, w: 8.3, h: 4.0 });
-card(s, { x: 9.3, y: 1.4, w: 3.4, h: 4.0 });
-const gl = [{ text: "95% intervals\n\n", options: { bold: true, fontSize: 14, color: THEME.colors.dk2, breakLine: true } }];
-["T2-T0", "T3-T0", "T2-T3"].forEach((g) => {
-  const row = gapOf(P, g);
-  if (row) gl.push({ text: `${g}\n[${f3(row.lo)}, ${f3(row.hi)}]\n${row.verdict}\n\n`,
-    options: { fontSize: 12, breakLine: true,
-      color: row.verdict === "includes zero" ? THEME.colors.accent5 : THEME.colors.accent1 } });
-});
-s.addText(gl, { x: 9.55, y: 1.65, w: 2.9, h: 3.6, margin: 0, isTextBox: true });
-s.addText(headlineVerdict(P), { x: 0.7, y: 5.52, w: 12.0, h: 0.55, fontSize: 16, bold: true,
-  color: THEME.colors.accent1, margin: 0, isTextBox: true });
-s.addText(persistenceCaveat(P, "random_forest"), { x: 0.7, y: 6.08, w: 12.0, h: 0.5,
-  fontSize: 12.5, italic: true, color: THEME.colors.accent4, margin: 0, isTextBox: true });
-s.addNotes("Paired block bootstrap over 24-hour blocks, 500 draws, same blocks for every tier. " +
-  "An interval that includes zero is a null result and we report it as one.");
+s.addText("The two models disagree, and that is the result", { placeholder: "title" });
+s.addImage({ path: path.join(FIG, "grid_T2_minus_T0.png"), x: 0.45, y: 1.3, w: 6.25, h: 3.5 });
+s.addImage({ path: path.join(FIG, "grid_lr_T2_minus_T0.png"), x: 6.85, y: 1.3, w: 6.25, h: 3.5 });
+s.addText("PREREGISTERED: random forest", { x: 0.45, y: 4.85, w: 6.25, h: 0.35, fontSize: 13,
+  bold: true, color: THEME.colors.accent4, align: "center", margin: 0, isTextBox: true });
+s.addText(`${cRF("T2-T0").positive} cells positive, ${cRF("T2-T0").negative} negative — sign flips with the horizon`,
+  { x: 0.45, y: 5.18, w: 6.25, h: 0.35, fontSize: 12, color: C.text1, align: "center", margin: 0, isTextBox: true });
+s.addText("SECONDARY: logistic regression", { x: 6.85, y: 4.85, w: 6.25, h: 0.35, fontSize: 13,
+  bold: true, color: THEME.colors.accent1, align: "center", margin: 0, isTextBox: true });
+s.addText(`${cLR("T2-T0").positive} cells positive, ${cLR("T2-T0").negative} negative`,
+  { x: 6.85, y: 5.18, w: 6.25, h: 0.35, fontSize: 12, color: C.text1, align: "center", margin: 0, isTextBox: true });
+card(s, { x: 0.7, y: 5.65, w: 12.4, h: 0.95 });
+s.addText([
+  { text: "Why: ", options: { bold: true, color: THEME.colors.dk2 } },
+  { text: `the random forest scores ${B.tiers.T0.random_forest.ap.toFixed(3)} on T0 but only ${B.tiers.T2.random_forest.ap.toFixed(3)} on T2 — it gets WORSE as information is added. That is overfitting, not a property of the data. We preregistered it as the gap model, so we report its inconclusive answer first.`,
+    options: { color: C.text1 } },
+], { x: 1.0, y: 5.82, w: 11.8, h: 0.7, fontSize: 13, margin: 0, isTextBox: true });
+s.addNotes("This is the intellectually honest centre of the talk. We committed to the random forest in " +
+  "advance, it gave an incoherent answer, and we say so rather than quietly switching to the model we prefer.");
 
-/* ------------------------------------------------- 10. validity */
+/* ------------------------------------------------- 10. gaps */
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
+s.addText("Do the gaps clear zero?", { placeholder: "title" });
+s.addText("Logistic regression, 95% paired block bootstrap, all 16 grid cells", { x: 0.7, y: 1.35,
+  w: 12.0, h: 0.35, fontSize: 13, color: THEME.colors.accent5, margin: 0, isTextBox: true });
+[["T2 − T0", "T2-T0", "what the hidden data is worth"],
+ ["T3 − T0", "T3-T0", "what you can capture today, 60 days late"],
+ ["T2 − T3", "T2-T3", "what the delay destroys"]].forEach(([label, key, meaning], i) => {
+  const y = 1.85 + i * 1.3;
+  const c = cLR(key), r = gLR(key);
+  const good = c.positive > 0;
+  card(s, { x: 0.7, y, w: 12.0, h: 1.12, fill: key === "T2-T3" ? THEME.colors.lt2 : undefined });
+  s.addText(label, { x: 1.0, y: y + 0.12, w: 1.9, h: 0.45, fontSize: 19, bold: true,
+    color: good ? THEME.colors.accent1 : THEME.colors.accent5, margin: 0, isTextBox: true });
+  s.addText(meaning, { x: 1.0, y: y + 0.6, w: 3.4, h: 0.4, fontSize: 11.5,
+    color: THEME.colors.accent5, margin: 0, isTextBox: true });
+  s.addText(`${c.positive} of ${c.total} cells clear zero positively,  ${c.negative} negatively`,
+    { x: 4.6, y: y + 0.15, w: 4.6, h: 0.4, fontSize: 13.5, bold: good,
+      color: good ? THEME.colors.dk2 : THEME.colors.accent5, margin: 0, isTextBox: true });
+  s.addText(`reference cell  [${f3(r.lo)}, ${f3(r.hi)}]`, { x: 4.6, y: y + 0.6, w: 4.6, h: 0.4,
+    fontSize: 12, color: C.text1, margin: 0, isTextBox: true });
+  s.addText(good ? "REAL" : "NOT DETECTED", { x: 9.6, y: y + 0.3, w: 2.9, h: 0.5, fontSize: 17,
+    bold: true, align: "center", color: good ? THEME.colors.accent1 : THEME.colors.accent4,
+    margin: 0, isTextBox: true });
+});
+card(s, { x: 0.7, y: 5.8, w: 12.0, h: 0.95, fill: THEME.colors.lt2 });
+s.addText([
+  { text: "The hidden data is worth something — and essentially all of it is still there 60 days later.\n",
+    options: { bold: true, fontSize: 15.5, color: THEME.colors.dk2, breakLine: true } },
+  { text: "The quantity we set out to measure, what the delay destroys, is indistinguishable from zero in every cell.",
+    options: { fontSize: 13, color: C.text1 } },
+], { x: 1.0, y: 5.95, w: 11.4, h: 0.75, margin: 0, isTextBox: true });
+s.addNotes("T2 - T3 clears zero in no cell in either direction. That is the headline.");
+
+/* ------------------------------------------------- 11. validity */
 pres.addSection({ title: "Trust" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Trust" });
 s.addText("Why you should believe the pipeline", { placeholder: "title" });
-const mono = P.checks.insample_monotonicity || {};
-const shuf = P.checks.shuffle_control || {};
+const v = B.validity, mono = v.monotonicity || {};
 const vchecks = [
-  ["Leak canary", `We injected a feature built from the answer. T2 jumped to ${(P.checks.leak_canary_T2_ap || 0).toFixed(3)}.`,
-   "If it had not, the pipeline would not be connected to the label at all."],
-  ["Shuffle control", shuf.shuffled_T2_ap_mean !== undefined
-     ? `Scrambling the confidential features in time drops T2 to ${shuf.shuffled_T2_ap_mean.toFixed(3)} (T1 = ${(shuf.T1_ap_for_comparison || 0).toFixed(3)}).`
-     : "Scrambling the confidential features in time collapses T2 back toward T1.",
-   "Confirms any T2 advantage comes from the data, not from extra columns."],
-  ["In-sample monotonicity", mono.passed ? `Holds: T0 ${(mono.ap_T0 || 0).toFixed(3)} ≤ T1 ${(mono.ap_T1 || 0).toFixed(3)} ≤ T2 ${(mono.ap_T2 || 0).toFixed(3)}.` : "Violated — investigated, see notes.",
+  ["Leak canary", `Inject the answer as a feature and T2 reaches ${v.canary_scale_free.toFixed(4)}.`,
+   `The raw version read ${v.canary_raw.toFixed(2)} — not a fault, but the regime-dependent threshold: $0.60 is a spike after the rule change and not before.`],
+  ["Shuffle control", `Scrambling the confidential features in time drops T2 to ${v.shuffle_mean.toFixed(3)}, back to T1's level.`,
+   "So T2's advantage comes from the data's timing, not from having more columns."],
+  ["In-sample monotonicity", `Holds at fixed capacity: T0 ${(mono.ap_T0 || 0).toFixed(3)} ≤ T1 ${(mono.ap_T1 || 0).toFixed(3)} ≤ T2 ${(mono.ap_T2 || 0).toFixed(3)}.`,
    "More information cannot hurt in sample. A violation would be a bug, not a finding."],
-  ["Timestamp alignment", "Six automated tests, all passing.",
-   "A disclosure block stamped t is never used at t, and T3 features are provably ≥ 60 days stale."],
+  ["Preregistered", "Thresholds, horizons, splits, metric and the full result list were committed before fitting.",
+   `Three amendments are recorded with dates and reasons — including the decision tree, which is degenerate in ${B.decision_tree_degenerate.cells} of ${B.decision_tree_degenerate.total} cells and is reported rather than dropped.`],
 ];
-vchecks.forEach(([head, result, why], i) => {
+vchecks.forEach(([head2, result, why], i) => {
   const y = 1.45 + i * 1.32;
   card(s, { x: 0.7, y, w: 12.0, h: 1.15 });
   s.addShape(pres.ShapeType.ellipse, { x: 1.0, y: y + 0.33, w: 0.5, h: 0.5,
@@ -378,54 +373,41 @@ vchecks.forEach(([head, result, why], i) => {
   s.addText("✓", { x: 1.0, y: y + 0.33, w: 0.5, h: 0.5, fontSize: 16, bold: true,
     color: "FFFFFF", align: "center", valign: "middle", margin: 0, isTextBox: true });
   s.addText([
-    { text: head + "  —  ", options: { bold: true, color: THEME.colors.dk2 } },
+    { text: head2 + "  —  ", options: { bold: true, color: THEME.colors.dk2 } },
     { text: result, options: { color: C.text1 } },
-  ], { x: 1.7, y: y + 0.17, w: 10.7, h: 0.42, fontSize: 14, margin: 0, isTextBox: true });
-  s.addText(why, { x: 1.7, y: y + 0.6, w: 10.7, h: 0.42, fontSize: 12,
+  ], { x: 1.7, y: y + 0.14, w: 10.7, h: 0.44, fontSize: 13.5, margin: 0, isTextBox: true });
+  s.addText(why, { x: 1.7, y: y + 0.6, w: 10.7, h: 0.48, fontSize: 11.5,
     color: THEME.colors.accent5, italic: true, margin: 0, isTextBox: true });
 });
-s.addNotes("We also preregistered the thresholds, horizon, splits and metric before fitting anything.");
+s.addNotes("Six timestamp-alignment tests also pass: a disclosure block stamped t is never used at t, " +
+  "and T3 features are provably at least 60 days stale.");
 
-/* ------------------------------------------------- 11. meaning + next */
+/* ------------------------------------------------- 12. meaning */
 pres.addSection({ title: "Closing" });
 s = pres.addSlide({ masterName: "CLOSE_DARK", sectionTitle: "Closing" });
-s.addText("What this means, and what is next", { placeholder: "title" });
-const t2t0 = gapOf(P, "T2-T0"), t3t0 = gapOf(P, "T3-T0"), t2t3 = gapOf(P, "T2-T3");
+s.addText("What this means", { placeholder: "title" });
+const t20 = gLR("T2-T0"), t30 = gLR("T3-T0"), t23 = gLR("T2-T3");
 const body = [
-  { text: headlineVerdict(P) + "\n", options: { fontSize: 17, bold: true, color: "FFFFFF", breakLine: true } },
-  { text: persistenceCaveat(P, "random_forest") + "\n\n", options: { fontSize: 13, italic: true, color: THEME.colors.lt2, breakLine: true } },
+  { text: "The hidden data carries real short-horizon value — and the 60-day delay costs little of it.\n\n",
+    options: { fontSize: 18, bold: true, color: "FFFFFF", breakLine: true } },
+  { text: `T2 − T0   [${f3(t20.lo)}, ${f3(t20.hi)}]   ${cLR("T2-T0").positive}/16 cells clear zero\n`,
+    options: { fontSize: 13.5, color: THEME.colors.lt2, breakLine: true } },
+  { text: `T3 − T0   [${f3(t30.lo)}, ${f3(t30.hi)}]   ${cLR("T3-T0").positive}/16 cells clear zero\n`,
+    options: { fontSize: 13.5, color: THEME.colors.lt2, breakLine: true } },
+  { text: `T2 − T3   [${f3(t23.lo)}, ${f3(t23.hi)}]   0/16 — no evidence the delay destroys value\n\n`,
+    options: { fontSize: 13.5, bold: true, color: "FFFFFF", breakLine: true } },
+  { text: "This corrects our own pilot\n", options: { fontSize: 15, bold: true, color: "FFFFFF", breakLine: true } },
+  { text: "Our earlier 2024-only result found T2 > T0 but T3 ≈ T0, which reads as \"the delay destroys the value\". With 150 test positives instead of 41, that asymmetry did not survive. We report the revision rather than the pilot.\n\n",
+    options: { fontSize: 12.5, color: THEME.colors.lt2, breakLine: true } },
+  { text: "Limitations  ", options: { fontSize: 14, bold: true, color: "FFFFFF" } },
+  { text: "the result is model-dependent and the preregistered model disagrees; 150 positives; one ISO; no weather; nothing beats persistence inside 30 minutes.\n",
+    options: { fontSize: 12.5, color: THEME.colors.lt2, breakLine: true } },
+  { text: "Next  ", options: { fontSize: 14, bold: true, color: "FFFFFF" } },
+  { text: "resolve the model-family disagreement, learn a representation over the full offer-curve surface, and compare ISOs whose disclosure lags differ — making the lag itself the independent variable.",
+    options: { fontSize: 12.5, color: THEME.colors.lt2 } },
 ];
-[["T2 − T0", t2t0, "value of the hidden data over the basic public baseline"],
- ["T3 − T0", t3t0, "value you can capture today from public archives"],
- ["T2 − T3", t2t3, "value the 60-day delay destroys"],
- ["T2 − T1", gapOf(P, "T2-T1"), "value over public data that ALREADY includes reserves"]].forEach(([n, g, d]) => {
-  if (!g) return;
-  body.push({ text: `${n}  = [${f3(g.lo)}, ${f3(g.hi)}]  — ${g.verdict}  (${d})\n`,
-    options: { fontSize: 14, color: THEME.colors.lt2, breakLine: true } });
-});
-if (S) {
-  const s20 = gapOf(S, "T2-T0"), s30 = gapOf(S, "T3-T0");
-  if (s20 && s30) {
-    body.push({
-      text: "\nReplicates at the second preregistered threshold (tau = $" + S.tau + "): "
-          + "T2 - T0 = [" + f3(s20.lo) + ", " + f3(s20.hi) + "] " + s20.verdict + "; "
-          + "T3 - T0 = [" + f3(s30.lo) + ", " + f3(s30.hi) + "] " + s30.verdict + ".\n",
-      options: { fontSize: 13, color: THEME.colors.lt2, breakLine: true },
-    });
-  }
-}
-body.push({ text: "\nTwo findings we refuse to blur together\n", options: { fontSize: 15, bold: true, color: "FFFFFF", breakLine: true } });
-body.push({ text: "\"T2 ≈ T0\" means the hidden data holds no short-horizon signal.\n" +
-  "\"T2 > T0 but T3 ≈ T0\" means it does, and the delay is what destroys it. These are different results.\n",
-  options: { fontSize: 13, color: THEME.colors.lt2, breakLine: true } });
-body.push({ text: "\nLimitations  ", options: { fontSize: 15, bold: true, color: "FFFFFF" } });
-body.push({ text: `preliminary; one pre-2025 window; only ${P.n_positive} spikes in the test set; single ISO; no weather.\n`,
-  options: { fontSize: 13, color: THEME.colors.lt2, breakLine: true } });
-body.push({ text: "Next  ", options: { fontSize: 15, bold: true, color: "FFFFFF" } });
-body.push({ text: "extend across the January 2025 ORDC change, run the full (τ, h) grid, add the MLP, and permutation-importance the T2 model to see which hidden variables carry the signal.",
-  options: { fontSize: 13, color: THEME.colors.lt2 } });
-s.addText(body, { placeholder: "body", lineSpacing: 20 });
-s.addNotes("Close on the distinction between the two findings - it is the part a reader is most likely to get wrong.");
+s.addText(body, { placeholder: "body", lineSpacing: 19 });
+s.addNotes("Close on the correction. A preregistered study whose conclusion moves should say so out loud.");
 
 /* ------------------------------------------------------------- write */
 (async () => {
