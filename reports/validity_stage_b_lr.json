@@ -1,0 +1,7 @@
+{
+  "regime_aware_leak_canary": {
+    "raw_future_adder": 0.8080161810695796,
+    "scale_free_ratio": 0.996848300947946,
+    "note": "The raw-adder canary is depressed by the regime-dependent threshold, not by a pipeline fault; the scale-free canary is the valid check."
+  }
+}
