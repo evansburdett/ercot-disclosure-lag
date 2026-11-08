@@ -395,13 +395,25 @@ const body = [
   { text: headlineVerdict(P) + "\n", options: { fontSize: 17, bold: true, color: "FFFFFF", breakLine: true } },
   { text: persistenceCaveat(P, "random_forest") + "\n\n", options: { fontSize: 13, italic: true, color: THEME.colors.lt2, breakLine: true } },
 ];
-[["T2 − T0", t2t0, "value of the hidden data in principle"],
- ["T3 − T0", t3t0, "value you can capture today"],
- ["T2 − T3", t2t3, "value the 60-day delay destroys"]].forEach(([n, g, d]) => {
+[["T2 − T0", t2t0, "value of the hidden data over the basic public baseline"],
+ ["T3 − T0", t3t0, "value you can capture today from public archives"],
+ ["T2 − T3", t2t3, "value the 60-day delay destroys"],
+ ["T2 − T1", gapOf(P, "T2-T1"), "value over public data that ALREADY includes reserves"]].forEach(([n, g, d]) => {
   if (!g) return;
   body.push({ text: `${n}  = [${f3(g.lo)}, ${f3(g.hi)}]  — ${g.verdict}  (${d})\n`,
     options: { fontSize: 14, color: THEME.colors.lt2, breakLine: true } });
 });
+if (S) {
+  const s20 = gapOf(S, "T2-T0"), s30 = gapOf(S, "T3-T0");
+  if (s20 && s30) {
+    body.push({
+      text: "\nReplicates at the second preregistered threshold (tau = $" + S.tau + "): "
+          + "T2 - T0 = [" + f3(s20.lo) + ", " + f3(s20.hi) + "] " + s20.verdict + "; "
+          + "T3 - T0 = [" + f3(s30.lo) + ", " + f3(s30.hi) + "] " + s30.verdict + ".\n",
+      options: { fontSize: 13, color: THEME.colors.lt2, breakLine: true },
+    });
+  }
+}
 body.push({ text: "\nTwo findings we refuse to blur together\n", options: { fontSize: 15, bold: true, color: "FFFFFF", breakLine: true } });
 body.push({ text: "\"T2 ≈ T0\" means the hidden data holds no short-horizon signal.\n" +
   "\"T2 > T0 but T3 ≈ T0\" means it does, and the delay is what destroys it. These are different results.\n",
