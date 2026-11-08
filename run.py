@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from src.data.adders import add_target, build_interval_table
 from src.data.mis import RTID_HIST_SCED_PRICE_ADDERS, download_cached, list_documents
 from src.eval.metrics import evaluate
+from src.eval.figures import gap_intervals, tier_comparison
 from src.eval.validity import inject_leak_canary, shuffle_confidential
 from src.features.tiers import build_tiers
 from src.models.train import fit_and_score
@@ -239,8 +240,20 @@ def main() -> int:
     with open(f"{RESULTS_DIR}/validity_{cfg['run']['name']}.json", "w") as fh:
         json.dump(checks, fh, indent=2, default=str)
 
+    figs = []
+    for model_name in args.models.split(","):
+        if ((res.split == "test") & (res.model == model_name)).any():
+            figs.append(tier_comparison(
+                res, model_name,
+                f"{RESULTS_DIR}/figures/tiers_{cfg['run']['name']}_{model_name}.png",
+                label=cfg["run"]["label"]))
+    if "gap_ci_95" in checks:
+        figs.append(gap_intervals(
+            checks["gap_ci_95"], f"{RESULTS_DIR}/figures/gaps_{cfg['run']['name']}.png",
+            label=cfg["run"]["label"]))
+
     print("\n" + "=" * 78)
-    print(f"RESULT  tau=${tgt['tau']:.0f}/MWh  h={tgt['h']} intervals ({tgt['h']*tgt['interval_minutes']} min ahead)")
+    print(f"RESULT  tau=${tgt['tau']:g}/MWh  h={tgt['h']} intervals ({tgt['h']*tgt['interval_minutes']} min ahead)")
     print(f"        label: {cfg['run']['label'].upper()}")
     print("=" * 78)
     t = res[res.split == "test"]
@@ -251,6 +264,8 @@ def main() -> int:
     print("\nVALIDITY CHECKS:")
     print(json.dumps(checks, indent=2, default=str))
     print(f"\nwrote {out_csv}")
+    for f in figs:
+        print(f"wrote {f}")
     return 0
 
 

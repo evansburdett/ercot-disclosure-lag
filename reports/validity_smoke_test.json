@@ -1,0 +1,5 @@
+{
+  "leak_canary_T2_ap": 0.9779706088633916,
+  "shuffle_control_T2_ap": 0.6936264993179401,
+  "monotonic_insample_logistic_regression": true
+}

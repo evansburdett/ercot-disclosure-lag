@@ -1,0 +1,94 @@
+# Stage A configuration - "Measuring the Information Value of ERCOT's 60-Day Disclosure Lag"
+#
+# Every number the study depends on lives here. No magic numbers in modules.
+# Rationale for each DECIDE is recorded in docs/decisions.md.
+
+run:
+  name: smoke_test
+  seed: 20261108          # deterministic everywhere
+  label: preliminary      # Stage A result is explicitly preliminary (presentation Nov 10)
+
+data:
+  # Prediction-time window. Lower bound is FORCED TWICE OVER:
+  #   1. the 60-day SCED disclosure archive begins at operating day 2024-03-24;
+  #   2. T3 at time t needs the disclosure for day t-60, so the earliest t with any T3
+  #      coverage is 2024-03-24 + 60d = 2024-05-23.
+  # Upper bound keeps Stage A entirely inside the pre-January-2025 ORDC regime, so there
+  # is no structural break to handle here (deferred to Stage B).
+  # NOTE: disclosure must be INGESTED from 2024-03-24 even though prediction starts later.
+  start: 2024-05-23
+  end:   2024-06-30
+  disclosure_ingest_start: 2024-03-24
+  adder_years: [2024]
+  # One interval is known-corrupt in ERCOT's own file: PRC = -675,037,184 MW.
+  # Flagged and dropped, never interpolated.
+  prc_valid_range: [0.0, 25000.0]
+
+target:
+  # ERCOT's ORDC reserve price adder (RTORPA, $/MWh): the scarcity adder applied on top
+  # of the energy price when operating reserves get tight. Chosen over nodal prices
+  # because it isolates system-wide scarcity from local transmission congestion.
+  column: RTORPA
+  # DECIDE: tau = $10/MWh = 90th percentile of NONZERO 2024 RTORPA (quantile-based,
+  # as required). $25 is the round-dollar alternative, carried into the Stage B grid.
+  tau: 0.001
+  tau_basis: "90th percentile of nonzero 2024 RTORPA"
+  # DECIDE: h = 6 five-minute intervals = 30 minutes ahead. Measured persistence
+  # baseline average precision: h=1 -> 0.909, h=3 -> 0.754, h=6 -> 0.584, h=12 -> 0.293
+  # (tau=10, Apr-Jun 2024). h=1 is near-trivial; h>=6 leaves real headroom for the tiers.
+  h: 6
+  interval_minutes: 5
+
+splits:
+  # Time-based only. Random splits leak the future into the past.
+  # Measured positive counts at tau=$10, h=6: train 65, test 41 (base rates 0.00172 /
+  # 0.00155). Both splits contain scarcity events, which is why the test window is
+  # Oct-Dec (Oct max $58.29, Nov max $163.03) rather than a quieter stretch.
+  train: [2024-05-23, 2024-06-15]
+  test:  [2024-06-16, 2024-06-30]
+
+evaluation:
+  primary_metric: average_precision      # PR-AUC on the spike class
+  report_base_rate: true                 # ALWAYS printed next to PR-AUC
+  false_alarm_budget_per_week: 5         # for recall-at-fixed-alarm-budget
+  roc_auc_as_diagnostic_only: true
+
+tiers:
+  T0:
+    description: "Public baseline available in real time: price and calendar only."
+    sources: [adder_archive_public, calendar]
+  T1:
+    description: "T0 + public operational detail: reserves, capacity, ramp headroom."
+    sources: [adder_archive_public, calendar, adder_archive_reserves]
+  T2:
+    description: "T1 + confidential 60-day disclosure features, used contemporaneously. Upper bound, NOT available in real time."
+    sources: [adder_archive_public, calendar, adder_archive_reserves, disclosure_now]
+  T3:
+    description: "T1 + the same confidential features lagged 60 days. The realistic case."
+    sources: [adder_archive_public, calendar, adder_archive_reserves, disclosure_lag60]
+
+disclosure:
+  lag_days: 60
+  # Measured: the disclosure is published at 15-minute cadence (96 intervals/day), not
+  # the ~288 SCED runs a day contains. Features are forward-filled onto the 5-minute
+  # target grid from the most recent snapshot at or before prediction time t, capped so
+  # a stale snapshot is never carried further than this.
+  max_forward_fill_minutes: 17
+  # A SCED run stamped at a block boundary actually executes ~15-35 s AFTER it, so a
+  # prediction at exactly the boundary must not use that block. We therefore use the
+  # most recent block whose run provably completed before t: floor_15(t - 2 min).
+  snapshot_safety_minutes: 2
+  # ERCOT posts operating day D at about D+60 05:20-11:20 CT. A flat 60-day lag would be
+  # unavailable for early-morning prediction times, so T3 adds a 12-hour safety margin.
+  t3_safety_hours: 12
+
+models:
+  logistic_regression:
+    C: [0.01, 0.1, 1.0, 10.0]
+    class_weight: balanced
+    max_iter: 2000
+  random_forest:
+    n_estimators: 300
+    max_depth: [6, 12, null]
+    min_samples_leaf: [5, 20]
+    class_weight: balanced_subsample
