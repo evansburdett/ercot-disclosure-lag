@@ -118,7 +118,11 @@ def main() -> int:
         is_ref = (tau_spec == ref_tau and h == ref_h)
         tau_series, levels, tau_label = resolve_tau(table[cfg["target"]["column"].lower()], tau_spec)
         lab = add_target_regime(table, cfg["target"]["column"], tau_series, h)
-        usable = lab["y"].notna() & t3_ok
+        # The adder itself must be known at t: it is the persistence baseline's score and
+        # a T0 feature. ERCOT's archive has a handful of genuinely missing intervals
+        # (52 over this window) and those rows are dropped rather than filled.
+        col_now = table[cfg["target"]["column"].lower()]
+        usable = lab["y"].notna() & t3_ok & col_now.notna()
         idx = table.index[usable]
         y = lab.loc[usable, "y"].to_numpy()
 

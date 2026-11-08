@@ -1,0 +1,81 @@
+# Stage B configuration. Fixed in docs/preregistration.md before any model was fitted.
+
+run:
+  name: stage_b_smoke
+  seed: 20261108
+  label: full study
+
+data:
+  # Both ends are forced by ERCOT's data, not chosen:
+  #   start - earliest prediction time with any T3 coverage (disclosure begins
+  #           2024-03-24 and T3 at t needs day t-60)
+  #   end   - RTM_ORDC_REL_DPLY_PRC_ADDR_RSRV ends 2025-12-04, when ERCOT split the
+  #           product and stopped publishing RTORPA alongside the reserves
+  start: 2024-05-23
+  end:   2025-02-28
+  disclosure_ingest_start: 2024-03-24
+  adder_years: [2024, 2025]
+  prc_valid_range: [0.0, 25000.0]
+
+target:
+  column: RTORPA
+  interval_minutes: 5
+  # The reference cell, used wherever a single cell is needed (tuning, permutation
+  # importance, the headline figure).
+  reference_tau: regime_q90
+  reference_h: 6
+
+grid:
+  # Every cell is reported, not the best one.
+  tau: [regime_q90]
+  h: [6]
+
+structural_break:
+  date: 2025-01-01
+  # DECIDE, resolved in the preregistration: the primary label uses the same percentile
+  # rule applied within each regime, because the January 2025 ORDC change moved the
+  # 90th percentile of the nonzero adder from $2.97 to $0.51. Fixed-dollar thresholds
+  # stay in the grid as a robustness view.
+  handling: per_regime_quantile_threshold
+
+splits:
+  # Train and tune entirely BEFORE the ORDC change; test entirely AFTER it.
+  train:      [2024-05-23, 2024-10-31]
+  validation: [2024-11-01, 2024-12-31]
+  test:       [2025-01-01, 2025-02-28]
+
+evaluation:
+  primary_metric: average_precision
+  report_base_rate: true
+  false_alarm_budget_per_week: 5
+  roc_auc_as_diagnostic_only: true
+  gap_model: random_forest      # which model's scores the tier gaps are computed from
+  bootstrap:
+    n_boot: 60
+    block_hours: 24
+
+disclosure:
+  lag_days: 60
+  max_forward_fill_minutes: 17
+  snapshot_safety_minutes: 2
+  t3_safety_hours: 12
+
+models:
+  logistic_regression:
+    C: [0.01, 0.1, 1.0, 10.0]
+    class_weight: balanced
+    max_iter: 2000
+  random_forest:
+    n_estimators: 300
+    max_depth: [6, 12, null]
+    min_samples_leaf: [5, 20]
+    class_weight: balanced_subsample
+  mlp:
+    epochs: 40
+    batch_size: 512
+    hidden: [[64, 32], [128, 64]]
+    lr: [0.001, 0.0003]
+
+permutation_importance:
+  n_repeats: 2
+  top_k: 8

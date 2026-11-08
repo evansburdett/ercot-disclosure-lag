@@ -1,0 +1,33 @@
+{
+  "leak_canary_T2_ap": 0.37267524142524144,
+  "shuffle_control": {
+    "n_permutations": 3,
+    "shuffled_T2_ap_mean": 0.00995194976701882,
+    "shuffled_T2_ap_min": 0.008660373764659455,
+    "shuffled_T2_ap_max": 0.011080800567830807
+  },
+  "insample_monotonicity": {
+    "passed": true,
+    "C_used": 100.0,
+    "tolerance": 0.001,
+    "saturated": false,
+    "attempts": [
+      {
+        "C": 100.0,
+        "T0": 0.6859719926672363,
+        "T1": 0.9339176005218801,
+        "T2": 0.9743443155946125
+      }
+    ],
+    "ap_T0": 0.6859719926672363,
+    "ap_T1": 0.9339176005218801,
+    "ap_T2": 0.9743443155946125
+  },
+  "reference_cell": {
+    "tau_spec": "regime_q90",
+    "h": 6,
+    "tau_label": "per-regime 90th pct of nonzero (pre $2.97, post $0.09)",
+    "tau_pre": 2.965320000000003,
+    "tau_post": 0.08922999999999998
+  }
+}

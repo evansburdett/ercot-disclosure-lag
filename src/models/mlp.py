@@ -15,7 +15,12 @@ import numpy as np
 from sklearn.base import BaseEstimator, ClassifierMixin
 
 
-class TorchMLP(BaseEstimator, ClassifierMixin):
+class TorchMLP(ClassifierMixin, BaseEstimator):
+    # Mixin first: from scikit-learn 1.6 the estimator tags are resolved through the
+    # MRO, and with BaseEstimator first this is not recognised as a classifier. The
+    # scorer then hands average_precision_score the full (n, 2) probability array
+    # instead of the positive column, every CV score comes back NaN, and the search
+    # silently falls back to the first parameter set.
     """Small feed-forward network for rare-event binary classification.
 
     Parameters
@@ -102,7 +107,11 @@ class TorchMLP(BaseEstimator, ClassifierMixin):
         X = np.asarray(X, dtype=np.float32)
         with torch.no_grad():
             logits = self.model_(torch.tensor(X, device=self.device_)).cpu().numpy().reshape(-1)
-        p = 1.0 / (1.0 + np.exp(-logits))
+        # Numerically stable sigmoid: np.exp(-logits) overflows for large negative
+        # logits, which this model produces routinely at a sub-1% base rate.
+        p = np.where(logits >= 0,
+                     1.0 / (1.0 + np.exp(-np.clip(logits, 0, None))),
+                     np.exp(np.clip(logits, None, 0)) / (1.0 + np.exp(np.clip(logits, None, 0))))
         return np.column_stack([1.0 - p, p])
 
     def predict(self, X):

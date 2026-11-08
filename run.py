@@ -215,7 +215,9 @@ def main() -> int:
     te0, te1 = [str(x) for x in cfg["splits"]["test"]]
 
     # Rows usable = label known AND the tier with the most history is populated.
-    usable = y_all.notna()
+    # The adder must be known at t: it is the persistence score and a T0 feature.
+    # ERCOT's archive has a few genuinely missing intervals; those rows are dropped.
+    usable = y_all.notna() & table[tgt["column"].lower()].notna()
     # T3 needs disclosure from 60 days before the window start, which may not exist.
     t3_ok = tiers["T3"].filter(like="t3_disc_").notna().any(axis=1)
     logger.info("rows with usable label: %d; with T3 disclosure available: %d",
