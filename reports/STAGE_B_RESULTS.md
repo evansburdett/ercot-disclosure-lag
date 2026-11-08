@@ -5,47 +5,517 @@ preregistered grid is reported, not the best one.
 
 **Read every PR-AUC next to its base rate.**
 
-Reference cell: **tau = regime_q90, h = 6** (per-regime 90th pct of nonzero (pre $2.97, post $0.09)).
+Reference cell: **tau = regime_q90, h = 6** (per-regime 90th pct of nonzero (pre $2.97, post $0.51)).
 
 ## Tier gaps across the grid
 
 | tau | h | gap | 95% interval | verdict |
 |---|---|---|---|---|
-| per-regime q90 | 6 | T2-T0 | [-0.0446, +0.0749] | includes zero |
-| per-regime q90 | 6 | T2-T1 | [-0.0496, -0.0134] | **clears zero** |
-| per-regime q90 | 6 | T2-T3 | [-0.0718, +0.0036] | includes zero |
-| per-regime q90 | 6 | T3-T0 | [-0.0446, +0.1226] | includes zero |
-| per-regime q90 | 6 | T3-T1 | [-0.0305, +0.0402] | includes zero |
+| fixed $1 | 1 | T2-T0 | [-0.2778, -0.0655] | **clears zero** |
+| fixed $1 | 1 | T2-T1 | [-0.0669, +0.0535] | includes zero |
+| fixed $1 | 1 | T2-T3 | [-0.0775, +0.1153] | includes zero |
+| fixed $1 | 1 | T3-T0 | [-0.3331, -0.0487] | **clears zero** |
+| fixed $1 | 1 | T3-T1 | [-0.1461, +0.1002] | includes zero |
+| fixed $1 | 3 | T2-T0 | [-0.2242, -0.0068] | **clears zero** |
+| fixed $1 | 3 | T2-T1 | [-0.1468, +0.0601] | includes zero |
+| fixed $1 | 3 | T2-T3 | [+0.0438, +0.3293] | **clears zero** |
+| fixed $1 | 3 | T3-T0 | [-0.4152, -0.1411] | **clears zero** |
+| fixed $1 | 3 | T3-T1 | [-0.3223, -0.0939] | **clears zero** |
+| fixed $1 | 6 | T2-T0 | [+0.0202, +0.1469] | **clears zero** |
+| fixed $1 | 6 | T2-T1 | [-0.0558, +0.0550] | includes zero |
+| fixed $1 | 6 | T2-T3 | [-0.0168, +0.1037] | includes zero |
+| fixed $1 | 6 | T3-T0 | [-0.0193, +0.1166] | includes zero |
+| fixed $1 | 6 | T3-T1 | [-0.0925, -0.0031] | **clears zero** |
+| fixed $1 | 12 | T2-T0 | [-0.0024, +0.0328] | includes zero |
+| fixed $1 | 12 | T2-T1 | [-0.0025, +0.0095] | includes zero |
+| fixed $1 | 12 | T2-T3 | [-0.0058, +0.0057] | includes zero |
+| fixed $1 | 12 | T3-T0 | [-0.0010, +0.0315] | includes zero |
+| fixed $1 | 12 | T3-T1 | [-0.0020, +0.0093] | includes zero |
+| fixed $10 | 1 | T2-T0 | [-0.4561, -0.0929] | **clears zero** |
+| fixed $10 | 1 | T2-T1 | [-0.2416, +0.0965] | includes zero |
+| fixed $10 | 1 | T2-T3 | [-0.3282, +0.1398] | includes zero |
+| fixed $10 | 1 | T3-T0 | [-0.3520, -0.0068] | **clears zero** |
+| fixed $10 | 1 | T3-T1 | [-0.1579, +0.2039] | includes zero |
+| fixed $10 | 3 | T2-T0 | [-0.0101, +0.2659] | includes zero |
+| fixed $10 | 3 | T2-T1 | [-0.0952, +0.2916] | includes zero |
+| fixed $10 | 3 | T2-T3 | [+0.0507, +0.2783] | **clears zero** |
+| fixed $10 | 3 | T3-T0 | [-0.1439, +0.0625] | includes zero |
+| fixed $10 | 3 | T3-T1 | [-0.2070, +0.0662] | includes zero |
+| fixed $10 | 6 | T2-T0 | [-0.0464, +0.2645] | includes zero |
+| fixed $10 | 6 | T2-T1 | [+0.0052, +0.2256] | **clears zero** |
+| fixed $10 | 6 | T2-T3 | [-0.0047, +0.1190] | includes zero |
+| fixed $10 | 6 | T3-T0 | [-0.0647, +0.1495] | includes zero |
+| fixed $10 | 6 | T3-T1 | [+0.0055, +0.1165] | **clears zero** |
+| fixed $10 | 12 | T2-T0 | [+0.0001, +0.0081] | **clears zero** |
+| fixed $10 | 12 | T2-T1 | [-0.0460, +0.0002] | includes zero |
+| fixed $10 | 12 | T2-T3 | [-0.0054, +0.0000] | includes zero |
+| fixed $10 | 12 | T3-T0 | [+0.0001, +0.0136] | **clears zero** |
+| fixed $10 | 12 | T3-T1 | [-0.0419, +0.0004] | includes zero |
+| per-regime q90 | 1 | T2-T0 | [-0.2085, -0.0241] | **clears zero** |
+| per-regime q90 | 1 | T2-T1 | [-0.2525, -0.0645] | **clears zero** |
+| per-regime q90 | 1 | T2-T3 | [-0.2051, +0.0700] | includes zero |
+| per-regime q90 | 1 | T3-T0 | [-0.1988, +0.0870] | includes zero |
+| per-regime q90 | 1 | T3-T1 | [-0.1784, -0.0089] | **clears zero** |
+| per-regime q90 | 3 | T2-T0 | [-0.2807, -0.0338] | **clears zero** |
+| per-regime q90 | 3 | T2-T1 | [-0.1699, -0.0169] | **clears zero** |
+| per-regime q90 | 3 | T2-T3 | [-0.1126, +0.1846] | includes zero |
+| per-regime q90 | 3 | T3-T0 | [-0.3336, -0.0491] | **clears zero** |
+| per-regime q90 | 3 | T3-T1 | [-0.2884, +0.0268] | includes zero |
+| per-regime q90 | 6 | T2-T0 | [-0.1220, +0.0066] | includes zero |
+| per-regime q90 | 6 | T2-T1 | [-0.0369, +0.0397] | includes zero |
+| per-regime q90 | 6 | T2-T3 | [-0.0790, +0.0125] | includes zero |
+| per-regime q90 | 6 | T3-T0 | [-0.1094, +0.0357] | includes zero |
+| per-regime q90 | 6 | T3-T1 | [-0.0228, +0.0722] | includes zero |
+| per-regime q90 | 12 | T2-T0 | [+0.0055, +0.0374] | **clears zero** |
+| per-regime q90 | 12 | T2-T1 | [-0.0474, +0.0006] | includes zero |
+| per-regime q90 | 12 | T2-T3 | [-0.0135, +0.0104] | includes zero |
+| per-regime q90 | 12 | T3-T0 | [+0.0033, +0.0427] | **clears zero** |
+| per-regime q90 | 12 | T3-T1 | [-0.0434, -0.0017] | **clears zero** |
+| per-regime q95 | 1 | T2-T0 | [-0.2317, +0.0448] | includes zero |
+| per-regime q95 | 1 | T2-T1 | [-0.1619, +0.0262] | includes zero |
+| per-regime q95 | 1 | T2-T3 | [-0.1828, +0.1157] | includes zero |
+| per-regime q95 | 1 | T3-T0 | [-0.1126, -0.0086] | **clears zero** |
+| per-regime q95 | 1 | T3-T1 | [-0.1287, +0.0570] | includes zero |
+| per-regime q95 | 3 | T2-T0 | [+0.0013, +0.2248] | **clears zero** |
+| per-regime q95 | 3 | T2-T1 | [-0.0656, +0.1612] | includes zero |
+| per-regime q95 | 3 | T2-T3 | [+0.0087, +0.2624] | **clears zero** |
+| per-regime q95 | 3 | T3-T0 | [-0.1489, +0.1111] | includes zero |
+| per-regime q95 | 3 | T3-T1 | [-0.2335, +0.0827] | includes zero |
+| per-regime q95 | 6 | T2-T0 | [-0.0076, +0.2870] | includes zero |
+| per-regime q95 | 6 | T2-T1 | [+0.0207, +0.2618] | **clears zero** |
+| per-regime q95 | 6 | T2-T3 | [-0.0117, +0.1420] | includes zero |
+| per-regime q95 | 6 | T3-T0 | [-0.0259, +0.1636] | includes zero |
+| per-regime q95 | 6 | T3-T1 | [+0.0059, +0.1321] | **clears zero** |
+| per-regime q95 | 12 | T2-T0 | [+0.0006, +0.0265] | **clears zero** |
+| per-regime q95 | 12 | T2-T1 | [-0.0401, -0.0006] | **clears zero** |
+| per-regime q95 | 12 | T2-T3 | [-0.0100, +0.0073] | includes zero |
+| per-regime q95 | 12 | T3-T0 | [+0.0013, +0.0233] | **clears zero** |
+| per-regime q95 | 12 | T3-T1 | [-0.0434, +0.0050] | includes zero |
 
 ## Per-cell performance
 
-### tau = per-regime q90, h = 6 (30 min)
+### tau = fixed $1, h = 1 (5 min)
 
-Base rate 0.00047 — 8 positives of 16982.
+Base rate 0.00112 — 109 positives of 97298.
 
 | tier | model | PR-AUC | lift | ROC-AUC |
 |---|---|---|---|---|
-| persistence | current_adder | 0.1405 | 298x | 0.998 |
-| T0 | logistic_regression | 0.0018 | 4x | 0.610 |
-| T0 | decision_tree | 0.0005 | 1x | 0.500 |
-| T0 | random_forest | 0.1593 | 338x | 0.988 |
-| T0 | mlp | 0.0007 | 1x | 0.425 |
-| T1 | logistic_regression | 0.0097 | 20x | 0.927 |
-| T1 | decision_tree | 0.0005 | 1x | 0.500 |
-| T1 | random_forest | 0.2002 | 425x | 0.998 |
-| T1 | mlp | 0.0110 | 23x | 0.499 |
-| T2 | logistic_regression | 0.0126 | 27x | 0.962 |
-| T2 | decision_tree | 0.0005 | 1x | 0.500 |
-| T2 | random_forest | 0.1692 | 359x | 0.998 |
-| T2 | mlp | 0.0230 | 49x | 0.500 |
-| T3 | logistic_regression | 0.0455 | 97x | 0.943 |
-| T3 | decision_tree | 0.0005 | 1x | 0.500 |
-| T3 | random_forest | 0.1930 | 410x | 0.998 |
-| T3 | mlp | 0.1196 | 254x | 0.502 |
+| persistence | current_adder | 0.7797 | 696x | 0.995 |
+| T0 | logistic_regression | 0.3470 | 310x | 0.998 |
+| T0 | decision_tree | 0.0012 | 1x | 0.504 |
+| T0 | random_forest | 0.7411 | 662x | 0.995 |
+| T0 | mlp | 0.5046 | 450x | 0.946 |
+| T1 | logistic_regression | 0.5910 | 528x | 0.997 |
+| T1 | decision_tree | 0.0011 | 1x | 0.500 |
+| T1 | random_forest | 0.5873 | 524x | 0.995 |
+| T1 | mlp | 0.6140 | 548x | 0.948 |
+| T2 | logistic_regression | 0.5918 | 528x | 0.997 |
+| T2 | decision_tree | 0.0011 | 1x | 0.500 |
+| T2 | random_forest | 0.5670 | 506x | 0.999 |
+| T2 | mlp | 0.6687 | 597x | 0.949 |
+| T3 | logistic_regression | 0.5644 | 504x | 0.998 |
+| T3 | decision_tree | 0.0011 | 1x | 0.500 |
+| T3 | random_forest | 0.5580 | 498x | 0.994 |
+| T3 | mlp | 0.6126 | 547x | 0.952 |
+
+### tau = fixed $1, h = 3 (15 min)
+
+Base rate 0.00112 — 109 positives of 97288.
+
+| tier | model | PR-AUC | lift | ROC-AUC |
+|---|---|---|---|---|
+| persistence | current_adder | 0.4830 | 431x | 0.980 |
+| T0 | logistic_regression | 0.2707 | 242x | 0.993 |
+| T0 | decision_tree | 0.0011 | 1x | 0.500 |
+| T0 | random_forest | 0.5101 | 455x | 0.980 |
+| T0 | mlp | 0.3142 | 280x | 0.943 |
+| T1 | logistic_regression | 0.4421 | 395x | 0.997 |
+| T1 | decision_tree | 0.0011 | 1x | 0.500 |
+| T1 | random_forest | 0.4325 | 386x | 0.993 |
+| T1 | mlp | 0.3783 | 338x | 0.927 |
+| T2 | logistic_regression | 0.3817 | 341x | 0.997 |
+| T2 | decision_tree | 0.0011 | 1x | 0.500 |
+| T2 | random_forest | 0.3823 | 341x | 0.993 |
+| T2 | mlp | 0.3847 | 343x | 0.947 |
+| T3 | logistic_regression | 0.4109 | 367x | 0.997 |
+| T3 | decision_tree | 0.0011 | 1x | 0.500 |
+| T3 | random_forest | 0.2038 | 182x | 0.992 |
+| T3 | mlp | 0.4134 | 369x | 0.947 |
+
+### tau = fixed $1, h = 6 (30 min)
+
+Base rate 0.00112 — 109 positives of 97277.
+
+| tier | model | PR-AUC | lift | ROC-AUC |
+|---|---|---|---|---|
+| persistence | current_adder | 0.1661 | 148x | 0.880 |
+| T0 | logistic_regression | 0.1466 | 131x | 0.980 |
+| T0 | decision_tree | 0.0013 | 1x | 0.504 |
+| T0 | random_forest | 0.2066 | 184x | 0.902 |
+| T0 | mlp | 0.1152 | 103x | 0.915 |
+| T1 | logistic_regression | 0.3967 | 354x | 0.995 |
+| T1 | decision_tree | 0.0011 | 1x | 0.500 |
+| T1 | random_forest | 0.2929 | 261x | 0.985 |
+| T1 | mlp | 0.3248 | 290x | 0.941 |
+| T2 | logistic_regression | 0.4429 | 395x | 0.996 |
+| T2 | decision_tree | 0.0150 | 13x | 0.541 |
+| T2 | random_forest | 0.3024 | 270x | 0.989 |
+| T2 | mlp | 0.3564 | 318x | 0.937 |
+| T3 | logistic_regression | 0.3818 | 341x | 0.993 |
+| T3 | decision_tree | 0.0243 | 22x | 0.541 |
+| T3 | random_forest | 0.2435 | 217x | 0.986 |
+| T3 | mlp | 0.3061 | 273x | 0.943 |
+
+### tau = fixed $1, h = 12 (60 min)
+
+Base rate 0.00112 — 109 positives of 97264.
+
+| tier | model | PR-AUC | lift | ROC-AUC |
+|---|---|---|---|---|
+| persistence | current_adder | 0.0135 | 12x | 0.584 |
+| T0 | logistic_regression | 0.0310 | 28x | 0.974 |
+| T0 | decision_tree | 0.0011 | 1x | 0.500 |
+| T0 | random_forest | 0.0100 | 9x | 0.589 |
+| T0 | mlp | 0.0184 | 16x | 0.888 |
+| T1 | logistic_regression | 0.1380 | 123x | 0.993 |
+| T1 | decision_tree | 0.0011 | 1x | 0.500 |
+| T1 | random_forest | 0.0206 | 18x | 0.690 |
+| T1 | mlp | 0.0339 | 30x | 0.861 |
+| T2 | logistic_regression | 0.2083 | 186x | 0.993 |
+| T2 | decision_tree | 0.0011 | 1x | 0.500 |
+| T2 | random_forest | 0.0241 | 21x | 0.832 |
+| T2 | mlp | 0.0203 | 18x | 0.874 |
+| T3 | logistic_regression | 0.1643 | 147x | 0.992 |
+| T3 | decision_tree | 0.0011 | 1x | 0.500 |
+| T3 | random_forest | 0.0247 | 22x | 0.824 |
+| T3 | mlp | 0.0504 | 45x | 0.948 |
+
+### tau = fixed $10, h = 1 (5 min)
+
+Base rate 0.00029 — 28 positives of 97298.
+
+| tier | model | PR-AUC | lift | ROC-AUC |
+|---|---|---|---|---|
+| persistence | current_adder | 0.6642 | 2308x | 0.982 |
+| T0 | logistic_regression | 0.4408 | 1532x | 0.996 |
+| T0 | decision_tree | 0.0003 | 1x | 0.500 |
+| T0 | random_forest | 0.7795 | 2709x | 0.982 |
+| T0 | mlp | 0.3530 | 1227x | 0.966 |
+| T1 | logistic_regression | 0.4472 | 1554x | 0.997 |
+| T1 | decision_tree | 0.0003 | 1x | 0.500 |
+| T1 | random_forest | 0.5359 | 1862x | 0.982 |
+| T1 | mlp | 0.4249 | 1476x | 0.997 |
+| T2 | logistic_regression | 0.4340 | 1508x | 0.995 |
+| T2 | decision_tree | 0.0003 | 1x | 0.500 |
+| T2 | random_forest | 0.4330 | 1505x | 0.982 |
+| T2 | mlp | 0.3615 | 1256x | 0.992 |
+| T3 | logistic_regression | 0.4506 | 1566x | 0.997 |
+| T3 | decision_tree | 0.0003 | 1x | 0.500 |
+| T3 | random_forest | 0.5302 | 1842x | 0.964 |
+| T3 | mlp | 0.3952 | 1373x | 0.984 |
+
+### tau = fixed $10, h = 3 (15 min)
+
+Base rate 0.00029 — 28 positives of 97288.
+
+| tier | model | PR-AUC | lift | ROC-AUC |
+|---|---|---|---|---|
+| persistence | current_adder | 0.3262 | 1133x | 0.981 |
+| T0 | logistic_regression | 0.1898 | 660x | 0.997 |
+| T0 | decision_tree | 0.0003 | 1x | 0.500 |
+| T0 | random_forest | 0.1936 | 673x | 0.981 |
+| T0 | mlp | 0.2037 | 708x | 0.981 |
+| T1 | logistic_regression | 0.1927 | 670x | 0.996 |
+| T1 | decision_tree | 0.0003 | 1x | 0.500 |
+| T1 | random_forest | 0.2501 | 869x | 0.981 |
+| T1 | mlp | 0.2716 | 944x | 0.993 |
+| T2 | logistic_regression | 0.1982 | 689x | 0.996 |
+| T2 | decision_tree | 0.0003 | 1x | 0.500 |
+| T2 | random_forest | 0.3184 | 1106x | 0.981 |
+| T2 | mlp | 0.3461 | 1202x | 0.989 |
+| T3 | logistic_regression | 0.2061 | 716x | 0.996 |
+| T3 | decision_tree | 0.0003 | 1x | 0.500 |
+| T3 | random_forest | 0.1798 | 625x | 0.981 |
+| T3 | mlp | 0.3722 | 1293x | 0.986 |
+
+### tau = fixed $10, h = 6 (30 min)
+
+Base rate 0.00029 — 28 positives of 97277.
+
+| tier | model | PR-AUC | lift | ROC-AUC |
+|---|---|---|---|---|
+| persistence | current_adder | 0.1354 | 471x | 0.906 |
+| T0 | logistic_regression | 0.1465 | 509x | 0.993 |
+| T0 | decision_tree | 0.0003 | 1x | 0.500 |
+| T0 | random_forest | 0.0150 | 52x | 0.779 |
+| T0 | mlp | 0.1004 | 349x | 0.981 |
+| T1 | logistic_regression | 0.1652 | 574x | 0.997 |
+| T1 | decision_tree | 0.0003 | 1x | 0.500 |
+| T1 | random_forest | 0.0207 | 72x | 0.973 |
+| T1 | mlp | 0.3934 | 1367x | 0.961 |
+| T2 | logistic_regression | 0.1839 | 639x | 0.997 |
+| T2 | decision_tree | 0.0003 | 1x | 0.500 |
+| T2 | random_forest | 0.0962 | 334x | 0.958 |
+| T2 | mlp | 0.5256 | 1826x | 0.988 |
+| T3 | logistic_regression | 0.1735 | 603x | 0.997 |
+| T3 | decision_tree | 0.0003 | 1x | 0.500 |
+| T3 | random_forest | 0.0610 | 212x | 0.978 |
+| T3 | mlp | 0.3846 | 1336x | 0.983 |
+
+### tau = fixed $10, h = 12 (60 min)
+
+Base rate 0.00029 — 28 positives of 97264.
+
+| tier | model | PR-AUC | lift | ROC-AUC |
+|---|---|---|---|---|
+| persistence | current_adder | 0.0025 | 9x | 0.600 |
+| T0 | logistic_regression | 0.0115 | 40x | 0.983 |
+| T0 | decision_tree | 0.0003 | 1x | 0.500 |
+| T0 | random_forest | 0.0003 | 1x | 0.534 |
+| T0 | mlp | 0.0038 | 13x | 0.928 |
+| T1 | logistic_regression | 0.0611 | 212x | 0.994 |
+| T1 | decision_tree | 0.0003 | 1x | 0.500 |
+| T1 | random_forest | 0.0128 | 45x | 0.770 |
+| T1 | mlp | 0.0361 | 125x | 0.917 |
+| T2 | logistic_regression | 0.0630 | 219x | 0.995 |
+| T2 | decision_tree | 0.0003 | 1x | 0.500 |
+| T2 | random_forest | 0.0026 | 9x | 0.840 |
+| T2 | mlp | 0.0163 | 57x | 0.926 |
+| T3 | logistic_regression | 0.0519 | 180x | 0.994 |
+| T3 | decision_tree | 0.0003 | 1x | 0.500 |
+| T3 | random_forest | 0.0040 | 14x | 0.839 |
+| T3 | mlp | 0.0042 | 15x | 0.942 |
+
+### tau = per-regime q90, h = 1 (5 min)
+
+Base rate 0.00154 — 150 positives of 97298.
+
+| tier | model | PR-AUC | lift | ROC-AUC |
+|---|---|---|---|---|
+| persistence | current_adder | 0.8302 | 539x | 0.993 |
+| T0 | logistic_regression | 0.3605 | 234x | 0.996 |
+| T0 | decision_tree | 0.0015 | 1x | 0.500 |
+| T0 | random_forest | 0.5928 | 385x | 0.993 |
+| T0 | mlp | 0.4129 | 268x | 0.927 |
+| T1 | logistic_regression | 0.4694 | 304x | 0.995 |
+| T1 | decision_tree | 0.0016 | 1x | 0.503 |
+| T1 | random_forest | 0.6322 | 410x | 0.996 |
+| T1 | mlp | 0.3051 | 198x | 0.921 |
+| T2 | logistic_regression | 0.5278 | 342x | 0.997 |
+| T2 | decision_tree | 0.0016 | 1x | 0.503 |
+| T2 | random_forest | 0.4600 | 298x | 0.995 |
+| T2 | mlp | 0.4887 | 317x | 0.933 |
+| T3 | logistic_regression | 0.4840 | 314x | 0.997 |
+| T3 | decision_tree | 0.0016 | 1x | 0.503 |
+| T3 | random_forest | 0.5310 | 344x | 0.996 |
+| T3 | mlp | 0.4276 | 277x | 0.943 |
+
+### tau = per-regime q90, h = 3 (15 min)
+
+Base rate 0.00154 — 150 positives of 97288.
+
+| tier | model | PR-AUC | lift | ROC-AUC |
+|---|---|---|---|---|
+| persistence | current_adder | 0.5214 | 338x | 0.978 |
+| T0 | logistic_regression | 0.2409 | 156x | 0.986 |
+| T0 | decision_tree | 0.0015 | 1x | 0.500 |
+| T0 | random_forest | 0.5388 | 349x | 0.978 |
+| T0 | mlp | 0.2655 | 172x | 0.931 |
+| T1 | logistic_regression | 0.3512 | 228x | 0.996 |
+| T1 | decision_tree | 0.0015 | 1x | 0.500 |
+| T1 | random_forest | 0.4719 | 306x | 0.984 |
+| T1 | mlp | 0.2364 | 153x | 0.873 |
+| T2 | logistic_regression | 0.3701 | 240x | 0.997 |
+| T2 | decision_tree | 0.0015 | 1x | 0.500 |
+| T2 | random_forest | 0.3831 | 248x | 0.994 |
+| T2 | mlp | 0.2438 | 158x | 0.935 |
+| T3 | logistic_regression | 0.3550 | 230x | 0.997 |
+| T3 | decision_tree | 0.0015 | 1x | 0.500 |
+| T3 | random_forest | 0.3320 | 215x | 0.974 |
+| T3 | mlp | 0.3189 | 207x | 0.937 |
+
+### tau = per-regime q90, h = 6 (30 min)
+
+Base rate 0.00154 — 150 positives of 97277.
+
+| tier | model | PR-AUC | lift | ROC-AUC |
+|---|---|---|---|---|
+| persistence | current_adder | 0.1995 | 129x | 0.875 |
+| T0 | logistic_regression | 0.2039 | 132x | 0.981 |
+| T0 | decision_tree | 0.0015 | 1x | 0.500 |
+| T0 | random_forest | 0.3159 | 205x | 0.947 |
+| T0 | mlp | 0.1248 | 81x | 0.900 |
+| T1 | logistic_regression | 0.3570 | 232x | 0.996 |
+| T1 | decision_tree | 0.0323 | 21x | 0.602 |
+| T1 | random_forest | 0.2537 | 165x | 0.981 |
+| T1 | mlp | 0.2476 | 161x | 0.944 |
+| T2 | logistic_regression | 0.4120 | 267x | 0.997 |
+| T2 | decision_tree | 0.1025 | 66x | 0.762 |
+| T2 | random_forest | 0.2548 | 165x | 0.977 |
+| T2 | mlp | 0.2870 | 186x | 0.934 |
+| T3 | logistic_regression | 0.3903 | 253x | 0.994 |
+| T3 | decision_tree | 0.0318 | 21x | 0.606 |
+| T3 | random_forest | 0.2787 | 181x | 0.977 |
+| T3 | mlp | 0.2361 | 153x | 0.940 |
+
+### tau = per-regime q90, h = 12 (60 min)
+
+Base rate 0.00154 — 150 positives of 97264.
+
+| tier | model | PR-AUC | lift | ROC-AUC |
+|---|---|---|---|---|
+| persistence | current_adder | 0.0232 | 15x | 0.586 |
+| T0 | logistic_regression | 0.0482 | 31x | 0.959 |
+| T0 | decision_tree | 0.0015 | 1x | 0.500 |
+| T0 | random_forest | 0.0124 | 8x | 0.614 |
+| T0 | mlp | 0.0446 | 29x | 0.872 |
+| T1 | logistic_regression | 0.1567 | 102x | 0.992 |
+| T1 | decision_tree | 0.0015 | 1x | 0.500 |
+| T1 | random_forest | 0.0511 | 33x | 0.788 |
+| T1 | mlp | 0.0689 | 45x | 0.888 |
+| T2 | logistic_regression | 0.2460 | 160x | 0.991 |
+| T2 | decision_tree | 0.0015 | 1x | 0.500 |
+| T2 | random_forest | 0.0316 | 21x | 0.807 |
+| T2 | mlp | 0.0276 | 18x | 0.821 |
+| T3 | logistic_regression | 0.2250 | 146x | 0.992 |
+| T3 | decision_tree | 0.0015 | 1x | 0.500 |
+| T3 | random_forest | 0.0326 | 21x | 0.787 |
+| T3 | mlp | 0.0459 | 30x | 0.908 |
+
+### tau = per-regime q95, h = 1 (5 min)
+
+Base rate 0.00077 — 75 positives of 97298.
+
+| tier | model | PR-AUC | lift | ROC-AUC |
+|---|---|---|---|---|
+| persistence | current_adder | 0.7457 | 967x | 0.993 |
+| T0 | logistic_regression | 0.5118 | 664x | 0.959 |
+| T0 | decision_tree | 0.0008 | 1x | 0.500 |
+| T0 | random_forest | 0.7836 | 1017x | 0.980 |
+| T0 | mlp | 0.4579 | 594x | 0.933 |
+| T1 | logistic_regression | 0.5075 | 658x | 0.970 |
+| T1 | decision_tree | 0.0008 | 1x | 0.500 |
+| T1 | random_forest | 0.7510 | 974x | 0.973 |
+| T1 | mlp | 0.4719 | 612x | 0.955 |
+| T2 | logistic_regression | 0.4858 | 630x | 0.967 |
+| T2 | decision_tree | 0.0008 | 1x | 0.500 |
+| T2 | random_forest | 0.6975 | 905x | 0.973 |
+| T2 | mlp | 0.3745 | 486x | 0.950 |
+| T3 | logistic_regression | 0.5095 | 661x | 0.969 |
+| T3 | decision_tree | 0.0008 | 1x | 0.500 |
+| T3 | random_forest | 0.7179 | 931x | 0.966 |
+| T3 | mlp | 0.4189 | 543x | 0.945 |
+
+### tau = per-regime q95, h = 3 (15 min)
+
+Base rate 0.00077 — 75 positives of 97288.
+
+| tier | model | PR-AUC | lift | ROC-AUC |
+|---|---|---|---|---|
+| persistence | current_adder | 0.4376 | 568x | 0.985 |
+| T0 | logistic_regression | 0.2908 | 377x | 0.992 |
+| T0 | decision_tree | 0.0008 | 1x | 0.500 |
+| T0 | random_forest | 0.3681 | 478x | 0.972 |
+| T0 | mlp | 0.3101 | 402x | 0.951 |
+| T1 | logistic_regression | 0.2610 | 339x | 0.996 |
+| T1 | decision_tree | 0.0008 | 1x | 0.500 |
+| T1 | random_forest | 0.4483 | 582x | 0.985 |
+| T1 | mlp | 0.3382 | 439x | 0.951 |
+| T2 | logistic_regression | 0.2733 | 354x | 0.996 |
+| T2 | decision_tree | 0.0008 | 1x | 0.500 |
+| T2 | random_forest | 0.4963 | 644x | 0.972 |
+| T2 | mlp | 0.3306 | 429x | 0.951 |
+| T3 | logistic_regression | 0.2690 | 349x | 0.996 |
+| T3 | decision_tree | 0.0008 | 1x | 0.500 |
+| T3 | random_forest | 0.3497 | 454x | 0.972 |
+| T3 | mlp | 0.3604 | 467x | 0.951 |
+
+### tau = per-regime q95, h = 6 (30 min)
+
+Base rate 0.00077 — 75 positives of 97277.
+
+| tier | model | PR-AUC | lift | ROC-AUC |
+|---|---|---|---|---|
+| persistence | current_adder | 0.1458 | 189x | 0.895 |
+| T0 | logistic_regression | 0.1851 | 240x | 0.970 |
+| T0 | decision_tree | 0.0008 | 1x | 0.500 |
+| T0 | random_forest | 0.0487 | 63x | 0.788 |
+| T0 | mlp | 0.0994 | 129x | 0.907 |
+| T1 | logistic_regression | 0.2413 | 313x | 0.993 |
+| T1 | decision_tree | 0.0022 | 3x | 0.507 |
+| T1 | random_forest | 0.0486 | 63x | 0.931 |
+| T1 | mlp | 0.3730 | 484x | 0.921 |
+| T2 | logistic_regression | 0.2549 | 331x | 0.995 |
+| T2 | decision_tree | 0.0022 | 3x | 0.507 |
+| T2 | random_forest | 0.1559 | 202x | 0.961 |
+| T2 | mlp | 0.3433 | 445x | 0.957 |
+| T3 | logistic_regression | 0.2250 | 292x | 0.994 |
+| T3 | decision_tree | 0.0022 | 3x | 0.507 |
+| T3 | random_forest | 0.1118 | 145x | 0.948 |
+| T3 | mlp | 0.3668 | 476x | 0.951 |
+
+### tau = per-regime q95, h = 12 (60 min)
+
+Base rate 0.00077 — 75 positives of 97264.
+
+| tier | model | PR-AUC | lift | ROC-AUC |
+|---|---|---|---|---|
+| persistence | current_adder | 0.0088 | 11x | 0.573 |
+| T0 | logistic_regression | 0.0259 | 34x | 0.957 |
+| T0 | decision_tree | 0.0008 | 1x | 0.500 |
+| T0 | random_forest | 0.0025 | 3x | 0.595 |
+| T0 | mlp | 0.0079 | 10x | 0.890 |
+| T1 | logistic_regression | 0.1282 | 166x | 0.983 |
+| T1 | decision_tree | 0.0008 | 1x | 0.500 |
+| T1 | random_forest | 0.0212 | 27x | 0.715 |
+| T1 | mlp | 0.0545 | 71x | 0.890 |
+| T2 | logistic_regression | 0.1274 | 165x | 0.978 |
+| T2 | decision_tree | 0.0008 | 1x | 0.500 |
+| T2 | random_forest | 0.0088 | 11x | 0.805 |
+| T2 | mlp | 0.0322 | 42x | 0.893 |
+| T3 | logistic_regression | 0.1082 | 140x | 0.980 |
+| T3 | decision_tree | 0.0008 | 1x | 0.500 |
+| T3 | random_forest | 0.0105 | 14x | 0.824 |
+| T3 | mlp | 0.0086 | 11x | 0.893 |
+
+## Permutation importance on T2's confidential block (reference cell)
+
+Baseline average precision 0.2548; 108 confidential features permuted.
+
+Drop in average precision when that one hidden feature is shuffled in the
+test window. A larger drop means the model leans on it more.
+
+| feature | drop in AP | +/- |
+|---|---|---|
+| `t2_disc_headroom_wind` | +0.0100 | 0.0075 |
+| `t2_disc_hsl_cllig_pct` | +0.0041 | 0.0017 |
+| `t2_disc_hsl_pvgr` | +0.0031 | 0.0007 |
+| `t2_disc_n_resources_pct` | +0.0022 | 0.0053 |
+| `t2_disc_hsl_scgt90_pct` | +0.0020 | 0.0001 |
+| `t2_disc_output_ccgt90_pct` | +0.0020 | 0.0001 |
+| `t2_disc_as_regup_pct` | +0.0015 | 0.0004 |
+| `t2_disc_hsl_wind` | +0.0015 | 0.0033 |
+| `t2_disc_output_scle90_pct` | +0.0013 | 0.0005 |
+| `t2_disc_n_online_pct` | +0.0010 | 0.0006 |
+| `t2_disc_output_wind` | +0.0007 | 0.0034 |
+| `t2_disc_hsl_pvgr_pct` | +0.0006 | 0.0005 |
+| `t2_disc_hsl_hydro` | +0.0006 | 0.0002 |
+| `t2_disc_headroom_pwrstr_pct` | +0.0004 | 0.0002 |
+| `t2_disc_sum_basepoint` | +0.0003 | 0.0001 |
+| `t2_disc_headroom_hydro_pct` | +0.0003 | 0.0003 |
+| `t2_disc_sum_telem_output_pct` | +0.0003 | 0.0005 |
+| `t2_disc_headroom_scle90_pct` | +0.0002 | 0.0001 |
+| `t2_disc_sum_hasl_online` | +0.0002 | 0.0017 |
+| `t2_disc_sum_ldl_online_pct` | +0.0002 | 0.0001 |
+| `t2_disc_headroom_pvgr` | +0.0002 | 0.0002 |
+| `t2_disc_output_pvgr_pct` | +0.0001 | 0.0001 |
+| `t2_disc_hsl_ccgt90_pct` | +0.0001 | 0.0000 |
+| `t2_disc_output_scgt90` | +0.0000 | 0.0000 |
+| `t2_disc_headroom_scle90` | +0.0000 | 0.0001 |
 
 ## Validity checks
 
-- leak canary: **0.3727**
-- shuffle control (mean of 3 permutations): **0.0100**
+- leak canary: **0.8080**
+- shuffle control (mean of 3 permutations): **0.3166**
 - in-sample monotonicity: passed=**True** at C=100.0
 - timestamp alignment: 6 tests, `tests/test_alignment.py`

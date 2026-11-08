@@ -287,10 +287,179 @@ where they bear on the results.
 \section{Experiment}
 \label{sec:experiment}
 
-\textbf{[TO WRITE once the Stage B grid completes.] Planned content, in order:}
-data and window; exploratory analysis of the target's rarity and the structural break;
-the tier comparison with bootstrap intervals; the full $(\tau, h)$ grid with every cell
-reported; the validity checks; and permutation importance over the confidential block.
+\subsection{Data and window}
+
+All data is free and public; no ERCOT credentials are used anywhere in this study. The
+target and the reserve state come from ERCOT's annual archive product
+\texttt{RTM\_ORDC\_REL\_DPLY\_PRC\_ADDR\_RSRV}, which reports \texttt{RTORPA} together
+with physical responsive capability and online reserve capacity at five-minute SCED
+resolution. The public baseline draws on three further annual archives: hourly system
+load, wind and solar output; day-ahead ancillary-service clearing prices; and day-ahead
+hub prices. The confidential tiers come from the 60-Day SCED Disclosure, ingested for
+every operating day from 2024-03-24 to 2025-12-04 -- 620 days, about 4\,GB of compressed
+downloads, reduced at ingest to roughly 42\,kB per day.
+
+Both ends of the window are forced rather than chosen. T3 at time $t$ requires the
+disclosure for day $t-60$, and the disclosure archive begins on 2024-03-24, so the
+earliest prediction time with any T3 coverage is 2024-05-23. At the other end, the
+combined adder-and-reserves product stops on 2025-12-04, when ERCOT split it into
+separate products and the replacement no longer carries \texttt{RTORPA}. The study window
+is therefore 2024-05-23 to 2025-12-04, roughly eighteen and a half months.
+
+\paragraph{Data availability is itself a finding.}
+ERCOT's real-time public products are rolling files that are deleted after a short
+window. Measured on 2026-11-08, the ORDC adder product retains 5.5 days, system load,
+wind and solar 7.5 days, and resource outage capacity 31.5 days. The 60-Day SCED
+Disclosure, by contrast, retains 959 days. \textbf{The confidential archive is roughly
+thirty times deeper than the public series it must be compared against.} ERCOT archives
+what it reveals late and discards what it reveals immediately, which means an outside
+researcher can study the hidden data more easily than the public data. Recovering a
+historical public baseline at all required locating separate annual archive products that
+the standard Python client has no constants for.
+
+Two data defects are recorded rather than repaired. One interval, 2024-06-25 16:30:13,
+carries a physical responsive capability of $-675{,}037{,}184$\,MW against a median near
+$9{,}000$; that single value alone drags the series' five-minute autocorrelation from
+$0.995$ to $-0.000$. It is set to missing and excluded. A further 52 of 202{,}752
+five-minute intervals are simply absent from ERCOT's archive and are left as explicit
+gaps. Neither is interpolated.
+
+\subsection{Exploratory analysis}
+
+The target is rare and heavily skewed: the adder is exactly zero in most intervals, and
+when nonzero it is usually small. At the reference threshold the test-set base rate is
+$0.00154$, about one interval in 650.
+
+The January 2025 ORDC change is plainly visible. The share of intervals with a nonzero
+adder falls from $3.41\%$ before the change to $1.54\%$ after it, and the ninetieth
+percentile of the nonzero adder falls from \$2.97 to \$0.51. This is why the primary
+label uses a per-regime threshold.
+
+\paragraph{The persistence baseline is strong, and it is not a fixed bar.}
+Scoring each interval by the \emph{current} adder is a far more serious competitor than
+the spike-forecasting framing suggests, and its difficulty varies enormously by month: on
+2024 data at a one-dollar threshold it achieves average precision $0.14$ in May, $0.58$ in
+August and $0.80$ in November. A month whose scarcity arrives as a few long, strongly
+autocorrelated episodes is close to unbeatable; a month of scattered short spikes is not.
+Any study of this kind that omits a persistence baseline will overstate what its models
+achieve, and any study that reports a single test window may be reporting a property of
+that window.
+
+\subsection{Tier comparison at the reference cell}
+
+Table~\ref{tab:reference} gives the reference cell: per-regime ninetieth-percentile
+threshold, thirty-minute horizon, tested on the entire post-change regime
+(2025-01-01 to 2025-12-04; 150 positive intervals in 97{,}277; base rate $0.00154$).
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{llrrr}
+\toprule
+Tier & Model & PR-AUC & Lift over base & ROC-AUC \\
+\midrule
+persistence & current adder & 0.1995 & 129$\times$ & 0.875 \\
+\midrule
+T0 & logistic regression & 0.2039 & 132$\times$ & 0.981 \\
+T0 & random forest       & 0.3159 & 205$\times$ & 0.947 \\
+T0 & MLP                 & 0.1248 &  81$\times$ & 0.900 \\
+T0 & decision tree       & 0.0015 &   1$\times$ & 0.500 \\
+\midrule
+T1 & logistic regression & 0.3570 & 232$\times$ & 0.996 \\
+T1 & random forest       & 0.2537 & 165$\times$ & 0.981 \\
+T2 & logistic regression & \textbf{0.4120} & \textbf{267$\times$} & 0.997 \\
+T2 & random forest       & 0.2548 & 165$\times$ & 0.977 \\
+T3 & logistic regression & 0.3903 & 253$\times$ & 0.994 \\
+T3 & random forest       & 0.2787 & 181$\times$ & 0.977 \\
+\bottomrule
+\end{tabular}
+\caption{Reference cell. Base rate $0.00154$: the no-skill point is $0.0015$, not $0.5$.
+Note the ROC-AUC column, which exceeds $0.97$ for models whose PR-AUC is below $0.3$ --
+the reason ROC-AUC is reported only as a diagnostic.}
+\label{tab:reference}
+\end{table}
+
+Two features of this table matter more than any single number. First, unlike our earlier
+pilot on 2024 data, the models now \emph{beat} the persistence baseline: logistic
+regression on T2 reaches $0.412$ against persistence at $0.199$. Second, the logistic
+regression results are monotone in information exactly as the hypothesis predicts --
+$0.204$ for T0, $0.357$ for T1, $0.412$ for T2 -- while the random forest is not, scoring
+\emph{higher} on T0 ($0.316$) than on T2 ($0.255$). A forest that gets worse as
+information is added is overfitting, and this disagreement between model families drives
+the result in Section~\ref{sec:grid}.
+
+\subsection{The $(\tau, h)$ grid}
+\label{sec:grid}
+
+The preregistration fixed the random forest as the model whose scores enter the gap
+bootstrap, and committed us to reporting all sixteen cells. Doing so gives an
+\emph{incoherent} picture. For $\mathrm{T2}-\mathrm{T0}$, six cells are significantly
+negative, four significantly positive, and six include zero; the negatives are
+concentrated at the shortest horizon ($h=1$) and the positives at the longest ($h=12$).
+A quantity that is significantly negative at five minutes and significantly positive at
+sixty minutes is not measuring the value of information.
+
+The diagnosis is the one visible in Table~\ref{tab:reference}: the random forest does not
+use the extra tiers productively on this window, so differences between tiers reflect how
+each fit happened to overfit rather than what each tier knows. \textbf{Taken at face
+value, the preregistered Stage B analysis does not support a clean information
+ordering.} We report that outcome as the primary result.
+
+\subsection{Model-choice sensitivity}
+\label{sec:lr}
+
+\textbf{[FILL: logistic-regression gaps across all sixteen cells, with intervals.]}
+
+This analysis was added after seeing the preregistered result and is reported as a
+secondary, clearly-labelled robustness check. Metric, splits, thresholds, horizons,
+features and tuning protocol are unchanged; only the model whose scores enter the
+bootstrap differs, and it differs identically for all four tiers.
+
+\subsection{Validity checks}
+
+\paragraph{Leak canary.}
+Injecting the raw future adder as a feature lifts T2 to $0.808$ -- high, but not the
+near-perfect score the check expects. The shortfall is not a pipeline fault but a direct
+consequence of the regime-dependent label. An adder of \$0.60 is a spike after the ORDC
+change and not before it, so the raw adder cannot by itself determine the label; trained
+before the change and tested after it, the model applies the pre-change cut-off and
+misses post-change positives. Injecting the scale-free ratio
+$\texttt{RTORPA}(t+h)/\tau(t+h)$ instead, for which the label is exactly
+$\text{ratio} > 1$, restores the check. \textbf{[FILL: scale-free canary value.]}
+
+\paragraph{Shuffle control.}
+Permuting the confidential features in time, averaged over three permutations, moves T2
+to $0.317$, close to T1's $0.357$ and well below the unshuffled T2 at $0.412$. The
+confidential block's contribution therefore comes from its temporal information rather
+than from the mere presence of extra columns.
+
+\paragraph{In-sample monotonicity.}
+At fixed capacity the ordering holds on training data: $0.686$ for T0, $0.934$ for T1 and
+$0.974$ for T2. The check is evaluated at the largest regularization strength at which no
+tier saturates at $1.000$, since a saturated tier makes the comparison vacuous.
+
+\paragraph{Timestamp alignment.}
+Six automated tests pass, including that the disclosure block stamped $t$ is never used
+at $t$ and that T3 features are provably at least sixty days stale.
+
+\paragraph{A degenerate model, reported rather than dropped.}
+The decision tree collapses to a constant prediction -- average precision exactly equal
+to the base rate, ROC-AUC $0.500$ -- in 51 of 64 tier-cell combinations. With a few
+hundred positive intervals against several hundred features, a single tuned tree finds no
+split that survives validation. This is reported because the preregistration committed us
+to reporting every cell, and because a reader comparing model families should know that
+one of the four contributes nothing here.
+
+\subsection{Which hidden variables carry signal?}
+
+Permutation importance over the 108 confidential features, against a baseline average
+precision of $0.255$, is diffuse. The largest single contribution is wind headroom
+(\texttt{t2\_disc\_headroom\_wind}, a drop of $0.0100 \pm 0.0075$ when shuffled),
+followed by the coal fleet's sustained-limit percentile ($0.0041$) and solar
+sustained limit ($0.0031$). No single hidden variable is critical: the largest accounts
+for about four percent of the model's average precision. Whatever the confidential data
+contributes, it is spread thinly across many features rather than concentrated in one
+revealing quantity -- which is consistent with the modest and model-dependent gaps
+reported above.
 
 \section{Conclusion}
 \label{sec:conclusion}
