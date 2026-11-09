@@ -19,16 +19,18 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-SURFACE = "#fcfcfb"
-INK = "#0b0b0b"
-INK_2 = "#52514e"
-GRID = "#dcdbd6"
-NEUTRAL = "#8a8980"          # persistence baseline: a reference, not a tier
-TIER_COLORS = {              # validated ordinal blue ramp (steps 250/400/550/700)
-    "T0": "#86b6ef",
-    "T1": "#3987e5",
-    "T2": "#1c5cab",
-    "T3": "#0d366b",
+SURFACE = "#ffffff"
+INK = "#000000"
+INK_2 = "#444444"
+GRID = "#cccccc"
+NEUTRAL = "#e8e8e8"          # persistence baseline: a reference, not a tier
+# Plain grayscale ramp, light to dark across the tiers. No colour anywhere: these
+# figures sit in a black-and-white report and print the same way they display.
+TIER_COLORS = {
+    "T0": "#d9d9d9",
+    "T1": "#a6a6a6",
+    "T2": "#737373",
+    "T3": "#262626",
 }
 TIER_ORDER = ["T0", "T1", "T2", "T3"]
 
@@ -68,11 +70,11 @@ def tier_comparison(results: pd.DataFrame, model: str, out_path: str, label: str
         hatches.append("////" if tier == "T2" else "")
         names.append(tier)
 
-    bars = ax.bar(xs, heights, width=0.62, color=colors, edgecolor=SURFACE, linewidth=2.0)
+    bars = ax.bar(xs, heights, width=0.62, color=colors, edgecolor=INK, linewidth=0.9)
     for b, h in zip(bars, hatches):
         if h:
             b.set_hatch(h)
-            b.set_edgecolor("#ffffff")
+            b.set_edgecolor(INK)
 
     # The no-skill line sits very near zero at these base rates, so labelling it on the
     # plot would collide with the bars. It is named in the subtitle instead.
@@ -147,7 +149,7 @@ def target_distribution(adder: pd.Series, out_path: str, taus=(1.0, 10.0, 25.0))
         _style(a)
 
     nz = adder[adder > 0].dropna()
-    ax1.hist(np.log10(nz), bins=60, color=TIER_COLORS["T1"], edgecolor=SURFACE, linewidth=0.5)
+    ax1.hist(np.log10(nz), bins=60, color=TIER_COLORS["T1"], edgecolor=INK, linewidth=0.4)
     ax1.set_xlabel(r"log$_{10}$ RTORPA (\$/MWh), nonzero intervals only", color=INK_2, fontsize=9.5)
     ax1.set_ylabel("intervals", color=INK_2, fontsize=9.5)
     ax1.set_title(f"Nonzero adder is {100*len(nz)/len(adder.dropna()):.2f}% of intervals",
@@ -163,7 +165,7 @@ def target_distribution(adder: pd.Series, out_path: str, taus=(1.0, 10.0, 25.0))
     monthly = adder.groupby(adder.index.to_period("M")).apply(lambda s: float((s > 10.0).mean()))
     xs = np.arange(len(monthly))
     ax2.bar(xs, monthly.to_numpy() * 100, width=0.68, color=TIER_COLORS["T2"],
-            edgecolor=SURFACE, linewidth=1.5)
+            edgecolor=INK, linewidth=0.8)
     ax2.set_xticks(xs)
     ax2.set_xticklabels([str(p) for p in monthly.index], rotation=60, ha="right", fontsize=7.5)
     ax2.set_ylabel(r"% of intervals with adder > \$10", color=INK_2, fontsize=9.5)
@@ -191,9 +193,10 @@ def persistence_vs_horizon(table: pd.DataFrame, out_path: str) -> str:
     df = pd.DataFrame(rows)
     fig, ax = plt.subplots(figsize=(6.4, 3.8))
     _style(ax)
-    ramp = [TIER_COLORS["T0"], TIER_COLORS["T2"], TIER_COLORS["T3"]]
-    for color, (tau, g) in zip(ramp, df.groupby("tau")):
-        ax.plot(g["h"] * 5, g["ap"], marker="o", markersize=7, linewidth=2.0, color=color,
+    ramp = ["#999999", "#555555", "#000000"]
+    marks = ["o", "s", "^"]
+    for (color, mk), (tau, g) in zip(zip(ramp, marks), df.groupby("tau")):
+        ax.plot(g["h"] * 5, g["ap"], marker=mk, markersize=7, linewidth=1.8, color=color,
                 label=f"tau = ${tau:g}/MWh", markeredgecolor=SURFACE, markeredgewidth=1.4)
         last = g.iloc[-1]
         ax.annotate(f"${tau:g}", xy=(last["h"] * 5, last["ap"]), xytext=(6, 0),
@@ -242,7 +245,7 @@ def persistence_by_month(table: pd.DataFrame, out_path: str, tau: float = 1.0, h
     _style(ax)
     xs = np.arange(len(df))
     colors = [TIER_COLORS["T2"] if pd.notna(v) else GRID for v in df["ap"]]
-    ax.bar(xs, df["ap"].fillna(0), width=0.66, color=colors, edgecolor=SURFACE, linewidth=1.5)
+    ax.bar(xs, df["ap"].fillna(0), width=0.66, color=colors, edgecolor=INK, linewidth=0.8)
     for x, (v, n) in enumerate(zip(df["ap"], df["pos"])):
         if pd.notna(v):
             ax.annotate(f"{v:.2f}\nn={n}", xy=(x, v), xytext=(0, 4), textcoords="offset points",

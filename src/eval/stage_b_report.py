@@ -24,8 +24,10 @@ from src.eval.figures import GRID, INK, INK_2, SURFACE, _style
 
 # Diverging pair: blue (positive - hidden data helps) <-> red (negative), neutral gray
 # midpoint so "no difference" reads as nothing.
-DIVERGING = LinearSegmentedColormap.from_list(
-    "gap", ["#8c2220", "#e34948", "#f0efec", "#3987e5", "#0d366b"])
+# Magnitude only, white to dark gray. The sign is already printed in each cell and a
+# black border marks significance, so no colour is needed and the figure prints the same
+# way it displays.
+DIVERGING = LinearSegmentedColormap.from_list("gap", ["#ffffff", "#bdbdbd", "#525252"])
 TAU_LABEL = {"regime_q90": "per-regime q90", "regime_q95": "per-regime q95",
              "fixed_1": "fixed $1", "fixed_10": "fixed $10"}
 
@@ -49,8 +51,7 @@ def gap_grid(gaps: pd.DataFrame, gap: str, out_path: str, title: str | None = No
     fig, ax = plt.subplots(figsize=(9.2, 3.6 + 0.42 * len(taus)))
     _style(ax)
     ax.yaxis.grid(False)
-    im = ax.imshow(M, cmap=DIVERGING, norm=TwoSlopeNorm(vcenter=0.0, vmin=-lim, vmax=lim),
-                   aspect="auto")
+    im = ax.imshow(np.abs(M), cmap=DIVERGING, vmin=0.0, vmax=lim, aspect="auto")
 
     for i, t in enumerate(taus):
         for j, h in enumerate(hs):
@@ -63,7 +64,7 @@ def gap_grid(gaps: pd.DataFrame, gap: str, out_path: str, title: str | None = No
             if clears:
                 txt += "\nclears 0"
                 ax.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, fill=False,
-                                           edgecolor=INK, linewidth=2.2, zorder=4))
+                                           edgecolor=INK, linewidth=2.4, zorder=4))
             shade = abs(M[i, j]) / lim if lim else 0
             ax.text(j, i, txt, ha="center", va="center", fontsize=8.5,
                     color="#ffffff" if shade > 0.6 else INK, linespacing=1.3, zorder=5)
@@ -77,7 +78,7 @@ def gap_grid(gaps: pd.DataFrame, gap: str, out_path: str, title: str | None = No
     ax.annotate("Every cell reported. Colour = midpoint of the 95% interval; a black border means the interval clears zero.",
                 xy=(0, 1.055), xycoords="axes fraction", fontsize=8.5, color=INK_2)
     cb = fig.colorbar(im, ax=ax, fraction=0.025, pad=0.02)
-    cb.set_label("difference in average precision", color=INK_2, fontsize=9)
+    cb.set_label("size of the difference (sign is printed in each cell)", color=INK_2, fontsize=9)
     cb.ax.tick_params(colors=INK_2, labelsize=8)
     cb.outline.set_edgecolor(GRID)
     fig.tight_layout()
