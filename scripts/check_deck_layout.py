@@ -38,9 +38,39 @@ def inches(v) -> float:
     return Emu(v).inches if v is not None else 0.0
 
 
+def table_height(sh) -> float:
+    """How tall a table actually renders, which is not what its frame claims.
+
+    Each row is at least its stored height, and taller when a cell's text has to wrap.
+    The wrap estimate is crude on purpose: it only has to be close enough to catch
+    something being printed on top of the bottom row.
+    """
+    tbl = sh.table
+    widths = [inches(c.width) for c in tbl.columns]
+    total = 0.0
+    for row in tbl.rows:
+        need = inches(row.height)
+        for ci, cell in enumerate(row.cells):
+            text = cell.text or ""
+            if not text.strip():
+                continue
+            pt = 15.0
+            for para in cell.text_frame.paragraphs:
+                for run in para.runs:
+                    if run.font.size is not None:
+                        pt = max(pt, run.font.size.pt)
+            w = widths[ci] if ci < len(widths) else 1.0
+            per_line = max(int(w * 96.0 / (pt * 0.52)), 8)
+            lines = sum(max(1, -(-len(seg) // per_line)) for seg in text.split("\n"))
+            need = max(need, lines * (pt * 1.25 / 72.0) + 0.14)
+        total += need
+    return total
+
+
 def rect(sh) -> tuple[float, float, float, float]:
     x, y = inches(sh.left), inches(sh.top)
-    return x, y, x + inches(sh.width), y + inches(sh.height)
+    h = table_height(sh) if sh.has_table else inches(sh.height)
+    return x, y, x + inches(sh.width), y + h
 
 
 def overlap_area(a, b) -> float:

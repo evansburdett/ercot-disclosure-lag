@@ -174,9 +174,9 @@ s.addTable([
   ["Learn from it", `${B.splits.train[0]} to ${B.splits.train[1]}`, "5 months"],
   ["Choose the settings", `${B.splits.validation[0]} to ${B.splits.validation[1]}`, "2 months"],
   ["Test on it, once, at the end", `${B.splits.test[0]} to ${B.splits.test[1]}`, "11 months"],
-], Object.assign({ x: 1.2, y: 2.3, w: 11.0, colW: [4.4, 4.4, 2.2], rowH: 0.66 }, TBL));
-claim(s, "We split by date, never at random. Shuffling would let a model learn from its own future.", 4.75);
-note(s, "The test months fall after ERCOT's January 2025 rule change, so the models are judged under rules they never trained on.", 5.5);
+], Object.assign({ x: 1.2, y: 2.3, w: 11.0, colW: [4.4, 4.4, 2.2], rowH: 0.6 }, TBL));
+claim(s, "We split by date, never at random. Shuffling would let a model learn from its own future.", 4.9);
+note(s, "Spikes clump: if one interval is a spike, the next is 81% likely to be one too, so a random split lets a model memorise its way to a good score.", 5.6);
 s.addNotes("That is deliberate: it is the harder test and the one a real forecaster faces. We also never fill in a missing reading. Where ERCOT has a gap we leave a gap, because the gap is itself a finding.");
 
 /* 7 */
@@ -193,7 +193,7 @@ rows7.push(["no model", AP_LAZY.toFixed(3)]);
 });
 s.addTable(rows7, Object.assign({ x: 8.9, y: 1.8, w: 3.8, colW: [2.3, 1.5], rowH: 0.5 }, TBL));
 s.addText("Thirty minutes because at five the no-model rule already scores 0.91, and every level would look alike.",
-  { x: 8.9, y: 4.55, w: 3.8, h: 1.2, fontSize: 15, color: GRAY, isTextBox: true });
+  { x: 8.9, y: 4.95, w: 3.8, h: 1.1, fontSize: 15, color: GRAY, isTextBox: true });
 note(s, `Random guessing scores ${REF.base_rate.toFixed(4)}. Tested on ${B.splits.test[0]} to ${B.splits.test[1]}.`, 6.3);
 
 /* 8 */
@@ -245,52 +245,15 @@ note(s, "Taken at face value, the secret bidding record is worth nothing a day o
 
 /* 11 */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
-s.addText("Finding nothing is not the same as nothing being there", { placeholder: "title" });
-const mo = C.validity.monotonicity || {};
-const shuf = (C.validity.shuffle && C.validity.shuffle.mean) || 0;
-const t2ap = (C.tiers["T2p"] && C.tiers["T2p"].logistic_regression)
-  ? C.tiers["T2p"].logistic_regression.ap : 0;
-s.addTable([
-  [head("What we tried"), head("What happened"), head("What that tells us")],
-  ["Score the model on the same year it learned from",
-   { text: `${(mo.ap_T0 || 0).toFixed(2)} then ${(mo.ap_T1 || 0).toFixed(2)} then ${(mo.ap_T2 || 0).toFixed(2)}`, options: { bold: true } },
-   "The secret data really does carry a signal"],
-  ["Hide the right answer among 113 inputs in all",
-   { text: "1.00 on its own, 0.86 buried", options: { bold: true } },
-   "A seventh of a perfect clue is lost in the crowd"],
-  ["Scramble the secret data and train again",
-   { text: `${shuf.toFixed(3)} beats ${t2ap.toFixed(3)}`, options: { bold: true } },
-   "Wrecking the data makes the forecast better"],
-], Object.assign({ x: 0.7, y: 1.7, w: 12.0, colW: [4.2, 3.0, 4.8], rowH: 1.0 }, TBL));
-claim(s, "The information is in there. It just does not survive the jump to a year the model has never seen.", 5.4);
-note(s, "It is not useless, it is misleading. The pattern holds in 2024 and then reverses in 2025.", 6.05);
-s.addNotes("This is the slide that stops the study being a shrug. Do not rush it. If you are running short, cut the day-ahead setup slide instead of this one.");
-
-/* 12 */
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
-s.addText("So the secret data splits in two", { placeholder: "title" });
-s.addImage({ path: path.join(FIG, "bidding_scatter.png"), x: 0.5, y: 1.6, w: 5.2, h: 3.832 });
-s.addText(`Tested on all ${C.bidding.n_hours.toLocaleString()} hours of the market, not just the ${C.reference.n_positive} spikes.`,
-  { x: 6.1, y: 1.6, w: 6.6, h: 0.5, fontSize: 17, color: GRAY, isTextBox: true });
-s.addTable([
-  [head("The half you could have worked\nout from public data"), "Nothing new. It tells you what you already knew."],
-  [head("The half you could not have\nworked out"), "Does not keep. True one year, wrong the next."],
-], Object.assign({ x: 6.1, y: 2.25, w: 6.6, colW: [3.1, 3.5], rowH: 1.15 }, TBL));
-claim(s, "So the sixty-day wait is not what is stopping you.", 5.65);
-note(s, "The behaviour it hides goes stale faster than the wait runs out. It would go stale whether ERCOT waited sixty days or six.", 6.25);
-s.addNotes(`Each dot is one piece of the secret data. Below the dotted line the pattern broke across the rule change: ${C.bidding.n_across_break_negative} of the ${C.bidding.n_features_scored} pieces end up worse than guessing the average.`);
-
-/* 13 */
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
-s.addText("What we would not claim", { placeholder: "title" });
+s.addText("What we found", { placeholder: "title" });
 s.addText(points([
-  "The thirty-minute answer depends on which model you use, and the model we picked in advance disagrees with the other one.",
-  `${REF.n_positive} spike moments sounds like a lot, but they are only 28 separate episodes on 26 days. The evidence base is thinner than the count suggests.`,
-  "We cannot separate the 2025 rule change from a year of new batteries and solar farms being built.",
-  "We added the secret data up across the whole market, so we tested whether the market as a whole is predictable, not whether any one company bids consistently.",
-]), Object.assign({ x: 0.9, y: 1.7, w: 11.6, h: 3.8 }, BODY, { fontSize: 17, paraSpaceAfter: 14 }));
-claim(s, "Next: measure how fast bidding habits go stale, and compare that against sixty days.", 5.8);
-s.addNotes("The 28 episodes number is why the confidence ranges reshuffle whole days rather than single rows. Volunteering the limitation is stronger than having it found.");
+  "Thirty minutes ahead, the secret data really does help. The sixty-day-old copy helps just as much, so the delay costs nothing we could measure.",
+  `A day ahead, at ${C.deadline_hour} in the morning when a trader actually has to commit, every single comparison straddles zero.`,
+]), Object.assign({ x: 0.9, y: 1.75, w: 11.6, h: 2.6 }, BODY, { paraSpaceAfter: 20 }));
+claim(s, "At the hour it would matter, we found no usable information behind the sixty-day wait.", 4.7);
+note(s, "What we would hold back on: the thirty-minute answer depends on which model you use, and our 150 spike moments are really only 28 separate episodes on 26 days.", 5.6);
+note(s, "Thank you. Questions?", 6.35);
+s.addNotes("End here. If someone asks whether that means the secret data is worthless, go to the Backup slides: it is not inert, it is misleading, and we can show why.");
 
 /* ========================= BACKUP ======================================== */
 pres.addSection({ title: "Backup" });
@@ -390,6 +353,46 @@ s.addTable([
 claim(s, "The dollar line is on the answer, never on the guess.", 5.2);
 note(s, "73% of spikes were not already over the line thirty minutes earlier, so it forecasts rather than echoes. The yes/no version of the same rule scores 0.076 against this 0.200.", 5.85);
 s.addNotes("Rank 1 was the highest price of the year and the shortage had cleared within thirty minutes. A yes/no rule counts that as one wrong answer; ranking counts it as badly wrong, which is the behaviour we want.");
+
+
+/* B8 */
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup" });
+s.addText("Finding nothing is not the same as nothing being there", { placeholder: "title" });
+const mo = C.validity.monotonicity || {};
+const shuf = (C.validity.shuffle && C.validity.shuffle.mean) || 0;
+const t2ap = (C.tiers["T2p"] && C.tiers["T2p"].logistic_regression)
+  ? C.tiers["T2p"].logistic_regression.ap : 0;
+s.addTable([
+  [head("What we tried"), head("What happened"), head("What it tells us")],
+  ["Score it on the year it trained on",
+   { text: `${(mo.ap_T0 || 0).toFixed(2)} public data only, ${(mo.ap_T1 || 0).toFixed(2)} adding grid state, ${(mo.ap_T2 || 0).toFixed(2)} adding the secret data`,
+     options: { bold: true } },
+   "The secret data does carry a signal"],
+  ["Slip the right answer in as one more input",
+   { text: "1.00 as the only input, 0.86 as one of 113", options: { bold: true } },
+   "A perfect clue loses a seventh of its value in a crowd"],
+  ["Shuffle the secret data into the wrong order, then train again",
+   { text: `shuffled ${shuf.toFixed(3)}, real ${t2ap.toFixed(3)}`, options: { bold: true } },
+   "Broken data beats real data"],
+], Object.assign({ x: 0.7, y: 1.65, w: 12.0, colW: [4.0, 3.6, 4.4], rowH: 0.95 }, TBL));
+claim(s, "The information is in there. The model just cannot carry it into a year it has never seen.", 5.6);
+note(s, "It is not useless, it is misleading.", 6.25);
+s.addNotes("The three numbers in row one are the information levels scored on the training year: public data only, plus grid state, plus the secret data. Each layer helps, so the model really is using what we gave it.\n\nRow three is the strange one. We shuffled the secret data into the wrong time order and retrained, and the broken version scored better on the test year than the real one. That only happens if the real pattern reverses between 2024 and 2025.");
+
+/* B9 */
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup" });
+s.addText("Why: the secret data splits in two", { placeholder: "title" });
+s.addText(`We took the ${C.bidding.n_features_scored} pieces of the secret data and asked, for each one: could you have worked it out from public forecasts alone?`,
+  { x: 0.7, y: 1.3, w: 12.0, h: 0.5, fontSize: 17, color: BLACK, isTextBox: true });
+s.addImage({ path: path.join(FIG, "bidding_scatter.png"), x: 0.5, y: 1.85, w: 4.9, h: 3.611 });
+s.addTable([
+  [head("17 of 41"), "Public forecasts already predict these, up to 0.93. Seeing the secret version adds nothing."],
+  [head("17 of 41"), "Genuinely private, but they stop working after the 2025 rule change."],
+  [head("7 of 41"), "Neither one clearly nor the other."],
+], Object.assign({ x: 5.7, y: 2.0, w: 7.1, colW: [1.5, 5.6], rowH: 0.9 }, TBL));
+claim(s, "So the sixty-day wait is not what is stopping you.", 5.6);
+note(s, "What it hides goes stale faster than the wait runs out.", 6.2);
+s.addNotes(`Each dot is one piece of the secret data. Measured over ${C.bidding.n_hours.toLocaleString()} hours of the market rather than ${C.reference.n_positive} spikes, so this test has real power behind it.`);
 
 (async () => {
   const out = path.join(ROOT, "reports/presentation_v3_SHORT_NOV10.pptx");

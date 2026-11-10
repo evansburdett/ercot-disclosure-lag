@@ -252,10 +252,10 @@ s.addTable([
    "621 days, 6.5 GB"],
   ["The secret next-day bids, same sixty-day delay", "ERCOT's 60-day day-ahead disclosure",
    "621 days, 4.6 GB"],
-], Object.assign({ x: 0.8, y: 1.7, w: 11.8, colW: [4.9, 4.3, 2.6], rowH: 0.72 }, TBL));
-claim(s, "Eleven gigabytes in all. Every download is kept, so one command re-runs the whole study from scratch.", 5.15);
-note(s, "The last two needed an ERCOT account. The first two did not.", 5.8);
-note(s, "We never fill in a missing reading. Where ERCOT has a gap we leave a gap, because the gap is itself a finding.", 6.35);
+], Object.assign({ x: 0.8, y: 1.7, w: 11.8, colW: [4.9, 4.3, 2.6], rowH: 0.62 }, TBL));
+claim(s, "Eleven gigabytes in all. Every download is kept, so one command re-runs the whole study from scratch.", 5.0);
+note(s, "The last two needed an ERCOT account. The first two did not.", 5.65);
+note(s, "We never fill in a missing reading. Where ERCOT has a gap we leave a gap, because the gap is itself a finding.", 6.2);
 s.addNotes("561 days is 2024-05-23 to 2025-12-04. The disclosure archives start earlier, which is why they have more days.");
 
 /* 8 ------------------------------------------------------- how we split time */
@@ -268,10 +268,10 @@ s.addTable([
   ["Learn from it", `${B.splits.train[0]} to ${B.splits.train[1]}`, "5 months"],
   ["Choose the settings", `${B.splits.validation[0]} to ${B.splits.validation[1]}`, "2 months"],
   ["Test on it, once, at the end", `${B.splits.test[0]} to ${B.splits.test[1]}`, "11 months"],
-], Object.assign({ x: 1.2, y: 2.4, w: 11.0, colW: [4.4, 4.4, 2.2], rowH: 0.7 }, TBL));
-claim(s, "Shuffling the rows at random would let a model learn from its own future. Every score in this talk comes from the test months.", 4.9);
-note(s, "The test months are also after ERCOT's January 2025 rule change, so the models are judged under rules they never saw while learning.", 5.75);
-note(s, "That is deliberate. It is the harder test, and it is the one a real forecaster faces.", 6.3);
+], Object.assign({ x: 1.2, y: 2.4, w: 11.0, colW: [4.4, 4.4, 2.2], rowH: 0.58 }, TBL));
+claim(s, "Shuffling the rows at random would let a model learn from its own future.", 4.95);
+note(s, "Spikes clump: if one interval is a spike, the next is 81% likely to be one too, so a random split lets a model memorise its way to a good score.", 5.6);
+note(s, "The test months are also after ERCOT's January 2025 rule change. That is deliberate: it is the harder test.", 6.2);
 
 /* 9 ------------------------------------------------- the data was a fight */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The data" });
@@ -397,21 +397,21 @@ const shuf = (C.validity.shuffle && C.validity.shuffle.mean) || 0;
 const t2ap = (C.tiers["T2p"] && C.tiers["T2p"].logistic_regression)
   ? C.tiers["T2p"].logistic_regression.ap : 0;
 s.addTable([
-  [head("What we tried"), head("What happened"), head("What that tells us")],
-  ["Score the model on the same year it learned from",
-   { text: `${(mo.ap_T0 || 0).toFixed(2)} then ${(mo.ap_T1 || 0).toFixed(2)} then ${(mo.ap_T2 || 0).toFixed(2)}`,
+  [head("What we tried"), head("What happened"), head("What it tells us")],
+  ["Score it on the year it trained on",
+   { text: `${(mo.ap_T0 || 0).toFixed(2)} public data only, ${(mo.ap_T1 || 0).toFixed(2)} adding grid state, ${(mo.ap_T2 || 0).toFixed(2)} adding the secret data`,
      options: { bold: true } },
-   "The secret data really does carry a signal"],
-  ["Hide the right answer among 113 inputs in all",
-   { text: "1.00 on its own, 0.86 buried", options: { bold: true } },
-   "A seventh of a perfect clue is lost in the crowd"],
-  ["Scramble the secret data and train again",
-   { text: `${shuf.toFixed(3)} beats ${t2ap.toFixed(3)}`, options: { bold: true } },
-   "Wrecking the data makes the forecast better"],
-], Object.assign({ x: 0.7, y: 1.7, w: 12.0, colW: [4.2, 3.0, 4.8], rowH: 1.0 }, TBL,
+   "The secret data does carry a signal"],
+  ["Slip the right answer in as one more input",
+   { text: "1.00 as the only input, 0.86 as one of 113", options: { bold: true } },
+   "A perfect clue loses a seventh of its value in a crowd"],
+  ["Shuffle the secret data into the wrong order, then train again",
+   { text: `shuffled ${shuf.toFixed(3)}, real ${t2ap.toFixed(3)}`, options: { bold: true } },
+   "Broken data beats real data"],
+], Object.assign({ x: 0.7, y: 1.65, w: 12.0, colW: [4.0, 3.6, 4.4], rowH: 0.95 }, TBL,
   { fontSize: 15 }));
-claim(s, "The information is in there. It just does not survive the jump to a year the model has never seen.", 5.4);
-note(s, "It is not useless, it is misleading. The pattern holds in 2024 and then reverses in 2025.", 6.05);
+claim(s, "The information is in there. The model just cannot carry it into a year it has never seen.", 5.6);
+note(s, "It is not useless, it is misleading.", 6.25);
 s.addNotes("This is the slide that stops the study being a shrug. Do not rush it.");
 
 /* 16 ------------------------------------------- can you reconstruct bidding */
