@@ -122,3 +122,66 @@ neither can be chosen after the fact.
   findings and are never blurred.
 * No tuning only the T2' model, no adding features until a gap appears, no switching
   metrics. Deviations are written down here with reasons.
+
+---
+
+## Amendments
+
+Each one is dated and says whether it was made before or after seeing test-window
+results, because that is the distinction that matters.
+
+### Amendment 1, 2026-11-09, before fitting
+
+Daylight saving. The join key is a wall-clock hour ending and can only take values 1
+through 24, so on the autumn fall-back day, which has 25 real hours, two different hours
+would take the same row. Those days are marked missing rather than joined approximately.
+Fall-back days are identified from the time zone database rather than from ERCOT's
+hour-25 marker, because our own forecast ingest averages the two 1am passes together
+before any check can see the marker. Costs five days of 561, applies identically to all
+four tiers, and cannot create a difference between them.
+
+### Amendment 2, 2026-11-09, before fitting
+
+The forecast vintage filter is the whole leakage control for Stage C and it had no test
+and kept no record of its choices. Added `scripts/audit_vintages.py`, which re-lists the
+archive and writes the chosen vintage for all 2,244 product-day pairs with its
+publication time. All predate the deadline. Added three tests covering the boundary
+case, the latest-eligible rule, and that a day with no eligible vintage is dropped rather
+than backfilled.
+
+### Amendment 3, 2026-11-09, after seeing test results
+
+Item 5 of this document asks for permutation importance over the confidential block and
+the grid runner never computed it. This is an oversight rather than a decision, and it is
+recorded here because the rule is that deviations get written down. Computed afterwards
+by `run_stage_c_importance.py`, which rebuilds the reference cell through the same code
+path and calls the same fitting entry point, so the estimator examined is the one the
+reported scores came from. Both preregistered gap models are covered.
+
+### Amendment 4, 2026-11-09, after seeing test results
+
+Three analyses were added that this document does not list. All of them were prompted by
+the results, so none of them is confirmatory and all are labelled as such wherever they
+appear.
+
+1. **The canary dilution ladder.** The scale-free canary read 0.857 against Stage B's
+   0.997, which had to be explained before any null could be interpreted. Measuring the
+   same canary at one feature and at 114 separates a wiring fault from an estimation
+   limit. It is a diagnostic of our own apparatus, not a test of a hypothesis, but it
+   changes how the preregistered nulls should be read and so it is reported with them.
+
+2. **The T1' minus T0' gap.** Not among the five gaps listed above. The point estimates
+   suggested the public operational tier was where the day-ahead value sat, and we
+   computed it after seeing that. One of eight intervals clears zero, which is about what
+   chance produces at the 95 per cent level. Written to a separate file,
+   `reports/gaps_stage_c_exploratory.csv`, with a `preregistered` column set to false,
+   and given no weight.
+
+3. **The bidding-reconstruction analysis.** A different question from the ablation:
+   whether public forecasts can predict the confidential features, over all 13,463
+   operating hours rather than the spike intervals. It was run to explain the null rather
+   than to test the preregistered hypotheses. Its headline numbers exclude two targets
+   that public forecasts reproduce by definition, which is recorded in the code and in
+   the per-feature table rather than applied silently.
+
+None of these changes the preregistered analysis, which is reported unchanged and first.
