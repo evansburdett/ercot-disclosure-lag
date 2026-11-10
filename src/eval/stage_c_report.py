@@ -20,8 +20,12 @@ import pandas as pd
 
 from src.eval.figures import GRID, INK, INK_2, SURFACE, _style
 
-TAU_LABEL = {"regime_q90": "per-regime q90", "regime_q95": "per-regime q95",
-             "fixed_1": "fixed $1", "fixed_10": "fixed $10"}
+TAU_LABEL = {"regime_q90": "biggest 10%", "regime_q95": "biggest 5%",
+             "fixed_1": "over $1", "fixed_10": "over $10"}
+# Plain names for the three comparisons, so the chart reads without the tier code.
+GAP_LABEL = {"T2p-T0": "value of the secret data",
+             "T3p-T0": "value when it is 60 days old",
+             "T2p-T3p": "what the 60-day wait costs"}
 MODEL_MARK = {"logistic_regression": ("o", "#000000", "logistic regression"),
               "random_forest": ("s", "#808080", "random forest")}
 HEADLINE = ["T2p-T0", "T3p-T0", "T2p-T3p"]
@@ -57,23 +61,23 @@ def gap_chart(gaps: pd.DataFrame, out_path: str, gaps_to_show=None) -> str:
                     label=label if label not in seen else None)
             seen.add(label)
             if clears:
-                ax.annotate("clears 0", xy=(hi, i + off), xytext=(6, 0),
+                ax.annotate("real", xy=(hi, i + off), xytext=(6, 0),
                             textcoords="offset points", va="center", fontsize=8,
                             color=INK, fontweight="bold")
 
     ax.axvline(0, color=INK, linewidth=1.2, linestyle=(0, (4, 3)), zorder=2)
     ax.set_yticks(range(len(rows)))
-    ax.set_yticklabels([f"{gap.replace('p', chr(39))}   {TAU_LABEL.get(tau, tau)}"
+    ax.set_yticklabels([f"{GAP_LABEL.get(gap, gap)},  {TAU_LABEL.get(tau, tau)}"
                         for gap, tau in rows], fontsize=9.5, color=INK)
     ax.invert_yaxis()
-    ax.set_xlabel("difference in average precision (95% paired block bootstrap)",
+    ax.set_xlabel("difference in spike-catching score (bar = the range we are 95% sure of)",
                   color=INK_2, fontsize=10)
     # Offsets in POINTS, not axes fractions, so the header spacing holds whether the
     # chart has three rows or twelve.
-    ax.set_title("Day-ahead: does the confidential bidding record help?",
+    ax.set_title("A day ahead: does the secret bidding data help at all?",
                  color=INK, fontsize=12.5, loc="left", pad=34)
-    ax.annotate("Every threshold shown, under both preregistered gap models. "
-                "An interval crossing zero is a null result.",
+    ax.annotate("Every spike size, under both models. A bar touching the dotted line "
+                "could just as easily be nothing.",
                 xy=(0, 1.0), xycoords="axes fraction", xytext=(0, 13),
                 textcoords="offset points", fontsize=8.5, color=INK_2)
 

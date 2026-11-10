@@ -12,50 +12,50 @@ Reference threshold **regime_q90** (per-regime 90th pct of nonzero (pre $2.97, p
 
 | gap | threshold | model | 95% interval | verdict |
 |---|---|---|---|---|
-| T2'-T0 | fixed $1 | logistic_regression | [-0.0159, +0.1221] | includes zero |
-| T2'-T0 | fixed $1 | random_forest | [-0.3232, +0.0104] | includes zero |
-| T2'-T0 | fixed $10 | logistic_regression | [-0.1065, +0.0038] | includes zero |
-| T2'-T0 | fixed $10 | random_forest | [-0.6667, +0.0809] | includes zero |
-| T2'-T0 | per-regime q90 | logistic_regression | [-0.0551, +0.1077] | includes zero |
-| T2'-T0 | per-regime q90 | random_forest | [-0.3424, +0.0350] | includes zero |
-| T2'-T0 | per-regime q95 | logistic_regression | [-0.0792, +0.0148] | includes zero |
-| T2'-T0 | per-regime q95 | random_forest | [-0.3922, +0.1500] | includes zero |
-| T2'-T1 | fixed $1 | logistic_regression | [-0.0973, +0.0648] | includes zero |
-| T2'-T1 | fixed $1 | random_forest | [-0.0367, +0.0202] | includes zero |
-| T2'-T1 | fixed $10 | logistic_regression | [-0.2422, +0.0016] | includes zero |
-| T2'-T1 | fixed $10 | random_forest | [-0.1909, +0.0814] | includes zero |
-| T2'-T1 | per-regime q90 | logistic_regression | [-0.1531, +0.0414] | includes zero |
-| T2'-T1 | per-regime q90 | random_forest | [-0.0166, +0.0206] | includes zero |
-| T2'-T1 | per-regime q95 | logistic_regression | [-0.1411, +0.0071] | includes zero |
-| T2'-T1 | per-regime q95 | random_forest | [-0.1408, +0.1539] | includes zero |
-| T2'-T3' | fixed $1 | logistic_regression | [-0.0544, +0.0878] | includes zero |
-| T2'-T3' | fixed $1 | random_forest | [-0.0107, +0.0452] | includes zero |
-| T2'-T3' | fixed $10 | logistic_regression | [-0.0770, +0.0021] | includes zero |
-| T2'-T3' | fixed $10 | random_forest | [-0.0462, +0.0778] | includes zero |
-| T2'-T3' | per-regime q90 | logistic_regression | [-0.0320, +0.1018] | includes zero |
-| T2'-T3' | per-regime q90 | random_forest | [-0.0848, +0.0513] | includes zero |
-| T2'-T3' | per-regime q95 | logistic_regression | [-0.0532, +0.0078] | includes zero |
-| T2'-T3' | per-regime q95 | random_forest | [-0.0579, +0.1402] | includes zero |
-| T3'-T0 | fixed $1 | logistic_regression | [-0.0117, +0.0813] | includes zero |
-| T3'-T0 | fixed $1 | random_forest | [-0.3575, +0.0078] | includes zero |
-| T3'-T0 | fixed $10 | logistic_regression | [-0.0657, +0.0429] | includes zero |
-| T3'-T0 | fixed $10 | random_forest | [-0.6315, +0.0110] | includes zero |
-| T3'-T0 | per-regime q90 | logistic_regression | [-0.0537, +0.0342] | includes zero |
-| T3'-T0 | per-regime q90 | random_forest | [-0.2826, +0.0113] | includes zero |
-| T3'-T0 | per-regime q95 | logistic_regression | [-0.0436, +0.0358] | includes zero |
-| T3'-T0 | per-regime q95 | random_forest | [-0.3569, +0.0567] | includes zero |
-| T3'-T1 | fixed $1 | logistic_regression | [-0.1129, +0.0359] | includes zero |
-| T3'-T1 | fixed $1 | random_forest | [-0.0501, +0.0048] | includes zero |
-| T3'-T1 | fixed $10 | logistic_regression | [-0.2102, +0.0289] | includes zero |
-| T3'-T1 | fixed $10 | random_forest | [-0.1515, +0.0119] | includes zero |
-| T3'-T1 | per-regime q90 | logistic_regression | [-0.1783, +0.0047] | includes zero |
-| T3'-T1 | per-regime q90 | random_forest | [-0.0511, +0.0805] | includes zero |
-| T3'-T1 | per-regime q95 | logistic_regression | [-0.1263, +0.0158] | includes zero |
-| T3'-T1 | per-regime q95 | random_forest | [-0.1015, +0.0637] | includes zero |
+| T2'-T0 | over $1 | logistic_regression | [-0.0159, +0.1221] | includes zero |
+| T2'-T0 | over $1 | random_forest | [-0.3232, +0.0104] | includes zero |
+| T2'-T0 | over $10 | logistic_regression | [-0.1065, +0.0038] | includes zero |
+| T2'-T0 | over $10 | random_forest | [-0.6667, +0.0809] | includes zero |
+| T2'-T0 | biggest 10% | logistic_regression | [-0.0551, +0.1077] | includes zero |
+| T2'-T0 | biggest 10% | random_forest | [-0.3424, +0.0350] | includes zero |
+| T2'-T0 | biggest 5% | logistic_regression | [-0.0792, +0.0148] | includes zero |
+| T2'-T0 | biggest 5% | random_forest | [-0.3922, +0.1500] | includes zero |
+| T2'-T1 | over $1 | logistic_regression | [-0.0973, +0.0648] | includes zero |
+| T2'-T1 | over $1 | random_forest | [-0.0367, +0.0202] | includes zero |
+| T2'-T1 | over $10 | logistic_regression | [-0.2422, +0.0016] | includes zero |
+| T2'-T1 | over $10 | random_forest | [-0.1909, +0.0814] | includes zero |
+| T2'-T1 | biggest 10% | logistic_regression | [-0.1531, +0.0414] | includes zero |
+| T2'-T1 | biggest 10% | random_forest | [-0.0166, +0.0206] | includes zero |
+| T2'-T1 | biggest 5% | logistic_regression | [-0.1411, +0.0071] | includes zero |
+| T2'-T1 | biggest 5% | random_forest | [-0.1408, +0.1539] | includes zero |
+| T2'-T3' | over $1 | logistic_regression | [-0.0544, +0.0878] | includes zero |
+| T2'-T3' | over $1 | random_forest | [-0.0107, +0.0452] | includes zero |
+| T2'-T3' | over $10 | logistic_regression | [-0.0770, +0.0021] | includes zero |
+| T2'-T3' | over $10 | random_forest | [-0.0462, +0.0778] | includes zero |
+| T2'-T3' | biggest 10% | logistic_regression | [-0.0320, +0.1018] | includes zero |
+| T2'-T3' | biggest 10% | random_forest | [-0.0848, +0.0513] | includes zero |
+| T2'-T3' | biggest 5% | logistic_regression | [-0.0532, +0.0078] | includes zero |
+| T2'-T3' | biggest 5% | random_forest | [-0.0579, +0.1402] | includes zero |
+| T3'-T0 | over $1 | logistic_regression | [-0.0117, +0.0813] | includes zero |
+| T3'-T0 | over $1 | random_forest | [-0.3575, +0.0078] | includes zero |
+| T3'-T0 | over $10 | logistic_regression | [-0.0657, +0.0429] | includes zero |
+| T3'-T0 | over $10 | random_forest | [-0.6315, +0.0110] | includes zero |
+| T3'-T0 | biggest 10% | logistic_regression | [-0.0537, +0.0342] | includes zero |
+| T3'-T0 | biggest 10% | random_forest | [-0.2826, +0.0113] | includes zero |
+| T3'-T0 | biggest 5% | logistic_regression | [-0.0436, +0.0358] | includes zero |
+| T3'-T0 | biggest 5% | random_forest | [-0.3569, +0.0567] | includes zero |
+| T3'-T1 | over $1 | logistic_regression | [-0.1129, +0.0359] | includes zero |
+| T3'-T1 | over $1 | random_forest | [-0.0501, +0.0048] | includes zero |
+| T3'-T1 | over $10 | logistic_regression | [-0.2102, +0.0289] | includes zero |
+| T3'-T1 | over $10 | random_forest | [-0.1515, +0.0119] | includes zero |
+| T3'-T1 | biggest 10% | logistic_regression | [-0.1783, +0.0047] | includes zero |
+| T3'-T1 | biggest 10% | random_forest | [-0.0511, +0.0805] | includes zero |
+| T3'-T1 | biggest 5% | logistic_regression | [-0.1263, +0.0158] | includes zero |
+| T3'-T1 | biggest 5% | random_forest | [-0.1015, +0.0637] | includes zero |
 
 ## Performance by threshold
 
-### fixed $1
+### over $1
 
 Base rate 0.00113, 109 positives of 96428.
 
@@ -79,7 +79,7 @@ Base rate 0.00113, 109 positives of 96428.
 | T3' | random_forest | 0.0246 | 22x |
 | T3' | mlp | 0.0349 | 31x |
 
-### fixed $10
+### over $10
 
 Base rate 0.00029, 28 positives of 96428.
 
@@ -103,7 +103,7 @@ Base rate 0.00029, 28 positives of 96428.
 | T3' | random_forest | 0.0183 | 63x |
 | T3' | mlp | 0.0006 | 2x |
 
-### per-regime q90
+### biggest 10%
 
 Base rate 0.00156, 150 positives of 96428.
 
@@ -127,7 +127,7 @@ Base rate 0.00156, 150 positives of 96428.
 | T3' | random_forest | 0.0468 | 30x |
 | T3' | mlp | 0.0234 | 15x |
 
-### per-regime q95
+### biggest 5%
 
 Base rate 0.00078, 75 positives of 96428.
 

@@ -33,6 +33,13 @@ TIER_COLORS = {
     "T3": "#262626",
 }
 TIER_ORDER = ["T0", "T1", "T2", "T3"]
+# Spelled out under each bar, because "T2" on its own tells a reader nothing.
+TIER_AXIS_LABEL = {
+    "T0": "T0\npublic data",
+    "T1": "T1\n+ grid state",
+    "T2": "T2\n+ secret data,\nstraight away",
+    "T3": "T3\n+ secret data,\n60 days old",
+}
 
 
 def _style(ax):
@@ -61,14 +68,14 @@ def tier_comparison(results: pd.DataFrame, model: str, out_path: str, label: str
     xs, heights, colors, hatches, names = [], [], [], [], []
     if len(pers):
         xs.append(0); heights.append(float(pers["average_precision"].iloc[0]))
-        colors.append(NEUTRAL); hatches.append(""); names.append("persistence")
+        colors.append(NEUTRAL); hatches.append(""); names.append("lazy guess")
     for i, tier in enumerate(TIER_ORDER, start=len(xs)):
         if tier not in tiers.index:
             continue
         xs.append(i); heights.append(float(tiers.loc[tier, "average_precision"]))
         colors.append(TIER_COLORS[tier])
         hatches.append("////" if tier == "T2" else "")
-        names.append(tier)
+        names.append(TIER_AXIS_LABEL.get(tier, tier))
 
     bars = ax.bar(xs, heights, width=0.62, color=colors, edgecolor=INK, linewidth=0.9)
     for b, h in zip(bars, hatches):
@@ -82,23 +89,23 @@ def tier_comparison(results: pd.DataFrame, model: str, out_path: str, label: str
 
     for x, h in zip(xs, heights):
         lift = h / base if base > 0 else float("nan")
-        ax.annotate(f"{h:.3f}\n{lift:,.0f}x", xy=(x, h), xytext=(0, 5),
+        ax.annotate(f"{h:.3f}\n{lift:,.0f}x guessing", xy=(x, h), xytext=(0, 5),
                     textcoords="offset points", ha="center", va="bottom",
                     fontsize=9, color=INK, linespacing=1.25)
 
     ax.set_xticks(xs)
     ax.set_xticklabels(names, color=INK, fontsize=10)
-    ax.set_ylabel("average precision (PR-AUC)", color=INK_2, fontsize=10)
+    ax.set_ylabel("spike-catching score  (1.0 would be perfect)", color=INK_2, fontsize=10)
     ax.set_ylim(0, max(heights) * 1.30 if heights else 1)
 
-    title = f"Information value of ERCOT's hidden data  -  {model.replace('_', ' ')}"
+    title = f"Does the secret data forecast a shortage better?  ({model.replace('_', ' ')})"
     ax.set_title(title, color=INK, fontsize=12, pad=40, loc="left")
-    line1 = "T2 (hatched) uses the confidential data as if instant: an upper bound,"
-    line2 = "not available in real time."
+    line1 = "The striped bar is the best case: the secret data arriving the instant it is made,"
+    line2 = "which nobody can actually have."
     if label:
         line1 = f"[{label.upper()}]  " + line1
     ax.annotate(line1, xy=(0, 1.105), xycoords="axes fraction", fontsize=8.5, color=INK_2)
-    ax.annotate(f"{line2}  Dashed line = no-skill (base rate {base:.5f}).",
+    ax.annotate(f"{line2}  Dotted line is random guessing, which scores {base:.5f}.",
                 xy=(0, 1.045), xycoords="axes fraction", fontsize=8.5, color=INK_2)
 
     fig.tight_layout()
@@ -122,7 +129,7 @@ def gap_intervals(gaps: dict, out_path: str, label: str = "") -> str:
         ax.plot([lo, hi], [i, i], color=color, linewidth=2.4, solid_capstyle="round", zorder=3)
         ax.plot([mid], [i], "o", color=color, markersize=8, zorder=4,
                 markeredgecolor=SURFACE, markeredgewidth=1.5)
-        ax.annotate(f"[{lo:+.3f}, {hi:+.3f}]" + ("  (includes 0)" if crosses else ""),
+        ax.annotate(f"[{lo:+.3f}, {hi:+.3f}]" + ("  (could be nothing)" if crosses else ""),
                     xy=(hi, i), xytext=(8, 0), textcoords="offset points",
                     va="center", fontsize=8.5, color=INK_2)
 
@@ -130,9 +137,11 @@ def gap_intervals(gaps: dict, out_path: str, label: str = "") -> str:
     ax.set_yticks(range(len(keys)))
     ax.set_yticklabels(keys, color=INK, fontsize=10)
     ax.invert_yaxis()
-    ax.set_xlabel("difference in average precision (95% block bootstrap)", color=INK_2, fontsize=10)
-    ax.set_title("Does the gap clear zero?", color=INK, fontsize=12, pad=22, loc="left")
-    note = "An interval crossing zero (gray) is a null result and is reported as one."
+    ax.set_xlabel("difference in spike-catching score (bar = the range we are 95% sure of)",
+                  color=INK_2, fontsize=10)
+    ax.set_title("Is the difference real, or could it be nothing?", color=INK, fontsize=12,
+                 pad=22, loc="left")
+    note = "A gray bar touches zero, which means we cannot tell it apart from no difference at all."
     if label:
         note = f"[{label.upper()}]  " + note
     ax.annotate(note, xy=(0, 1.06), xycoords="axes fraction", fontsize=8.5, color=INK_2)
@@ -150,9 +159,10 @@ def target_distribution(adder: pd.Series, out_path: str, taus=(1.0, 10.0, 25.0))
 
     nz = adder[adder > 0].dropna()
     ax1.hist(np.log10(nz), bins=60, color=TIER_COLORS["T1"], edgecolor=INK, linewidth=0.4)
-    ax1.set_xlabel(r"log$_{10}$ RTORPA (\$/MWh), nonzero intervals only", color=INK_2, fontsize=9.5)
+    ax1.set_xlabel(r"size of the shortage price, \$/MWh (log scale; only moments above zero)",
+                   color=INK_2, fontsize=9.5)
     ax1.set_ylabel("intervals", color=INK_2, fontsize=9.5)
-    ax1.set_title(f"Nonzero adder is {100*len(nz)/len(adder.dropna()):.2f}% of intervals",
+    ax1.set_title(f"A shortage price is charged in only {100*len(nz)/len(adder.dropna()):.2f}% of all moments",
                   color=INK, fontsize=11, loc="left", pad=10)
     # Stagger the threshold labels: log-spaced thresholds sit close together and
     # collide if all are drawn at the same height.
@@ -168,8 +178,9 @@ def target_distribution(adder: pd.Series, out_path: str, taus=(1.0, 10.0, 25.0))
             edgecolor=INK, linewidth=0.8)
     ax2.set_xticks(xs)
     ax2.set_xticklabels([str(p) for p in monthly.index], rotation=60, ha="right", fontsize=7.5)
-    ax2.set_ylabel(r"% of intervals with adder > \$10", color=INK_2, fontsize=9.5)
-    ax2.set_title("Scarcity frequency by month", color=INK, fontsize=11, loc="left", pad=10)
+    ax2.set_ylabel(r"% of the month spent over \$10", color=INK_2, fontsize=9.5)
+    ax2.set_title("How often shortages happen, month by month", color=INK, fontsize=11,
+                  loc="left", pad=10)
 
     fig.tight_layout()
     fig.savefig(out_path, dpi=200, facecolor=SURFACE)
@@ -197,16 +208,13 @@ def persistence_vs_horizon(table: pd.DataFrame, out_path: str) -> str:
     marks = ["o", "s", "^"]
     for (color, mk), (tau, g) in zip(zip(ramp, marks), df.groupby("tau")):
         ax.plot(g["h"] * 5, g["ap"], marker=mk, markersize=7, linewidth=1.8, color=color,
-                label=f"tau = ${tau:g}/MWh", markeredgecolor=SURFACE, markeredgewidth=1.4)
-        last = g.iloc[-1]
-        ax.annotate(f"${tau:g}", xy=(last["h"] * 5, last["ap"]), xytext=(6, 0),
-                    textcoords="offset points", fontsize=8.5, color=INK_2, va="center")
-    ax.set_xlabel("forecast horizon (minutes ahead)", color=INK_2, fontsize=10)
-    ax.set_ylabel("persistence baseline PR-AUC", color=INK_2, fontsize=10)
+                label=f"a spike means over ${tau:g}", markeredgecolor=SURFACE, markeredgewidth=1.4)
+    ax.set_xlabel("how far ahead we are forecasting (minutes)", color=INK_2, fontsize=10)
+    ax.set_ylabel('score for just saying "it stays how it is now"', color=INK_2, fontsize=10)
     ax.set_xticks([5, 15, 30, 60])
-    ax.set_xlim(0, 72)  # right margin so the direct labels are not clipped
-    ax.set_title("Why a 30-minute horizon", color=INK, fontsize=12, loc="left", pad=22)
-    ax.annotate("At 5 minutes the trivial baseline is already near-perfect, so every tier would look alike.",
+    ax.set_xlim(0, 66)
+    ax.set_title("Why we forecast thirty minutes ahead", color=INK, fontsize=12, loc="left", pad=22)
+    ax.annotate('Five minutes out, "no change" is already almost right, so every level would look alike.',
                 xy=(0, 1.06), xycoords="axes fraction", fontsize=8.5, color=INK_2)
     leg = ax.legend(frameon=False, fontsize=9, loc="upper right")
     for txt in leg.get_texts():
@@ -255,11 +263,11 @@ def persistence_by_month(table: pd.DataFrame, out_path: str, tau: float = 1.0, h
                         ha="center", fontsize=7.5, color=INK_2, linespacing=1.2)
     ax.set_xticks(xs)
     ax.set_xticklabels(df["month"], rotation=45, ha="right", fontsize=9)
-    ax.set_ylabel("persistence PR-AUC", color=INK_2, fontsize=10)
+    ax.set_ylabel('score for saying "no change"', color=INK_2, fontsize=10)
     ax.set_ylim(0, max(0.1, float(np.nanmax(df["ap"].to_numpy())) * 1.32))
-    ax.set_title(f"The trivial baseline is not a fixed bar  (tau = ${tau:g}, {h*5} min)",
+    ax.set_title(f"Some months are much easier than others  (a spike is over ${tau:g}, {h*5} min ahead)",
                  color=INK, fontsize=12, loc="left", pad=22)
-    ax.annotate("Months of long, autocorrelated scarcity episodes are nearly impossible to beat; months of scattered spikes are not.",
+    ax.annotate("A month of long, drawn-out shortages is nearly impossible to beat. A month of short scattered spikes is not.",
                 xy=(0, 1.06), xycoords="axes fraction", fontsize=8.5, color=INK_2)
     fig.tight_layout()
     fig.savefig(out_path, dpi=200, facecolor=SURFACE)

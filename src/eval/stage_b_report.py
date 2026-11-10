@@ -28,8 +28,8 @@ from src.eval.figures import GRID, INK, INK_2, SURFACE, _style
 # black border marks significance, so no colour is needed and the figure prints the same
 # way it displays.
 DIVERGING = LinearSegmentedColormap.from_list("gap", ["#ffffff", "#bdbdbd", "#525252"])
-TAU_LABEL = {"regime_q90": "per-regime q90", "regime_q95": "per-regime q95",
-             "fixed_1": "fixed $1", "fixed_10": "fixed $10"}
+TAU_LABEL = {"regime_q90": "biggest 10%\nof shortages", "regime_q95": "biggest 5%\nof shortages",
+             "fixed_1": "price over $1", "fixed_10": "price over $10"}
 
 
 def gap_grid(gaps: pd.DataFrame, gap: str, out_path: str, title: str | None = None) -> str:
@@ -62,7 +62,7 @@ def gap_grid(gaps: pd.DataFrame, gap: str, out_path: str, title: str | None = No
             clears = lo > 0 or hi < 0
             txt = f"[{lo:+.3f}, {hi:+.3f}]"
             if clears:
-                txt += "\nclears 0"
+                txt += "\nreal"
                 ax.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, fill=False,
                                            edgecolor=INK, linewidth=2.4, zorder=4))
             shade = abs(M[i, j]) / lim if lim else 0
@@ -70,15 +70,15 @@ def gap_grid(gaps: pd.DataFrame, gap: str, out_path: str, title: str | None = No
                     color="#ffffff" if shade > 0.6 else INK, linespacing=1.3, zorder=5)
 
     ax.set_xticks(range(len(hs)))
-    ax.set_xticklabels([f"{h*5} min\n(h={h})" for h in hs], fontsize=9.5, color=INK)
+    ax.set_xticklabels([f"{h*5} min\nahead" for h in hs], fontsize=9.5, color=INK)
     ax.set_yticks(range(len(taus)))
     ax.set_yticklabels([TAU_LABEL.get(t, t) for t in taus], fontsize=9.5, color=INK)
     ax.set_title(title or f"{gap} across the (tau, h) grid", color=INK, fontsize=12.5,
                  loc="left", pad=26)
-    ax.annotate("Every cell reported. Colour = midpoint of the 95% interval; a black border means the interval clears zero.",
+    ax.annotate("All sixteen combinations shown, not the best one. Darker means a bigger difference. A black box means the difference is real.",
                 xy=(0, 1.055), xycoords="axes fraction", fontsize=8.5, color=INK_2)
     cb = fig.colorbar(im, ax=ax, fraction=0.025, pad=0.02)
-    cb.set_label("size of the difference (sign is printed in each cell)", color=INK_2, fontsize=9)
+    cb.set_label("how big the difference is", color=INK_2, fontsize=9)
     cb.ax.tick_params(colors=INK_2, labelsize=8)
     cb.outline.set_edgecolor(GRID)
     fig.tight_layout()
@@ -147,9 +147,9 @@ def main() -> int:
     checks = json.load(open("reports/validity_stage_b.json"))
     outs = [write_markdown(res, gaps, checks, "reports/STAGE_B_RESULTS.md")]
     for gap, fname, title in [
-        ("T2-T0", "grid_T2_minus_T0.png", "What the hidden data is worth (T2 - T0), every grid cell"),
-        ("T3-T0", "grid_T3_minus_T0.png", "What survives the 60-day delay (T3 - T0), every grid cell"),
-        ("T2-T3", "grid_T2_minus_T3.png", "What the delay destroys (T2 - T3), every grid cell"),
+        ("T2-T0", "grid_T2_minus_T0.png", "What the secret data is worth:  T2 minus T0"),
+        ("T3-T0", "grid_T3_minus_T0.png", "What you can still get sixty days late:  T3 minus T0"),
+        ("T2-T3", "grid_T2_minus_T3.png", "What the sixty-day wait costs you:  T2 minus T3"),
     ]:
         try:
             outs.append(gap_grid(gaps, gap, f"reports/figures/{fname}", title))
@@ -161,9 +161,9 @@ def main() -> int:
         lr = pd.read_csv(lr_gaps_path)
         for gap, fname, title in [
             ("T2-T0", "grid_lr_T2_minus_T0.png",
-             "T2 - T0 under logistic regression (secondary analysis), every grid cell"),
+             "The same thing, with the second model:  T2 minus T0"),
             ("T3-T0", "grid_lr_T3_minus_T0.png",
-             "T3 - T0 under logistic regression (secondary analysis), every grid cell"),
+             "The same thing, with the second model:  T3 minus T0"),
         ]:
             try:
                 outs.append(gap_grid(lr, gap, f"reports/figures/{fname}", title))

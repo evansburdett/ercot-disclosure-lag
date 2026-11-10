@@ -92,10 +92,10 @@ def chart(df: pd.DataFrame, summary: dict, out_path: str = OUT) -> str:
     off_w, off_a = within < FLOOR, across < FLOOR
     ax.scatter(ac[~off_a], y[~off_a], marker="s", s=38, facecolor="#9e9e9e",
                edgecolor=SURFACE, linewidth=0.8, zorder=3,
-               label="fitted before the change, scored after it")
+               label="learned before the rule change, tested after it")
     ax.scatter(wc[~off_w], y[~off_w], marker="o", s=44, facecolor=INK,
                edgecolor=SURFACE, linewidth=0.8, zorder=4,
-               label="fitted and scored within the later regime")
+               label="learned and tested after the rule change")
     for arr, off, mk, col in ((ac, off_a, "s", "#9e9e9e"), (wc, off_w, "o", INK)):
         if off.any():
             ax.scatter(arr[off], y[off], marker=mk, s=38, facecolor=SURFACE,
@@ -105,16 +105,15 @@ def chart(df: pd.DataFrame, summary: dict, out_path: str = OUT) -> str:
     ax.set_yticks(y)
     ax.set_yticklabels([pretty(n) for n in d["feature"]], fontsize=8.6, color=INK)
     ax.set_xlim(FLOOR - 0.08, 1.06)
-    ax.set_xlabel("out-of-sample $R^2$ predicting the confidential feature from public forecasts alone",
+    ax.set_xlabel("how well public forecasts alone predict it  (1.0 = perfectly, 0 = no better than the average)",
                   color=INK_2, fontsize=10)
-    ax.set_title("Can a public observer reconstruct how generators bid?",
+    ax.set_title("Can you work out how generators bid from public data alone?",
                  color=INK, fontsize=13, loc="left", pad=34)
     n = summary["n_features_scored"]
-    ax.annotate(f"{summary['n_hours']:,} operating hours. {n} confidential features; "
-                f"2 that public forecasts reproduce by definition are excluded.\n"
-                f"Hollow markers sit at the floor: their $R^2$ is below {FLOOR:+.0f} "
-                f"(worst {df.r2_within_post.min():.0f}). Zero means no better than "
-                f"predicting the average.",
+    ax.annotate(f"Measured over {summary['n_hours']:,} hours of the market. {n} pieces of "
+                f"the secret data; 2 that public forecasts\ncopy by definition are left out. "
+                f"Hollow markers are off the bottom of the scale (worst "
+                f"{df.r2_within_post.min():.0f}).",
                 xy=(0, 1.0), xycoords="axes fraction", xytext=(0, 11),
                 textcoords="offset points", fontsize=8.5, color=INK_2, linespacing=1.5)
 
@@ -184,13 +183,13 @@ def scatter(df: pd.DataFrame, summary: dict, out_path: str = SCATTER_OUT) -> str
                     fontsize=8.6, color=INK_2, zorder=4, ha=ha)
 
     ax.set_xlim(*lim); ax.set_ylim(*lim)
-    ax.set_xlabel("predictable within one regime  ($R^2$)", color=INK_2, fontsize=10)
-    ax.set_ylabel("still predictable across the change  ($R^2$)", color=INK_2, fontsize=10)
-    ax.set_title("Bidding is partly inferable, and stops being so",
+    ax.set_xlabel("predictable while the rules stay the same", color=INK_2, fontsize=10)
+    ax.set_ylabel("still predictable after the rules changed", color=INK_2, fontsize=10)
+    ax.set_title("You can work out how they bid, until the rules change",
                  color=INK, fontsize=12.5, loc="left", pad=46)
-    ax.annotate("Each point is one confidential feature. On the dashed line the "
-                "relationship held through\nthe rule change. Hollow points are off the "
-                "scale below " + f"{FLOOR:+.0f}" + ". Zero is no better than the average.",
+    ax.annotate("Each dot is one piece of the secret data. 1.0 means public forecasts "
+                "predict it perfectly, 0 means no\nbetter than guessing the average. On the "
+                "dotted line nothing was lost. Hollow dots are off the bottom.",
                 xy=(0, 1.0), xycoords="axes fraction", xytext=(0, 10),
                 textcoords="offset points", fontsize=8.3, color=INK_2, linespacing=1.5)
     fig.tight_layout()

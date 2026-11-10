@@ -36,9 +36,15 @@ run:
 	$(PY) run.py --config configs/stage_a.yaml      --models logistic_regression,random_forest --n-boot 500
 	$(PY) run.py --config configs/stage_a_tau1.yaml --models logistic_regression,random_forest --n-boot 500
 
-## Standalone figures that do not depend on a model run.
+## Every figure the talk and the report use, rebuilt from the saved results.
+## None of these refits a model, so this is cheap and safe to re-run after a
+## wording change.
 figures:
 	$(PY) -m src.eval.standalone_figures
+	PYTHONPATH=. $(PY) scripts/tier_chart_stage_b.py
+	$(PY) -m src.eval.stage_b_report
+	$(PY) -m src.eval.stage_c_report
+	$(PY) -m src.eval.bidding_figure
 
 ## Build the PowerPoint deck from the results files.
 deck:

@@ -11,90 +11,130 @@ Reference cell: **tau = regime_q90, h = 6** (per-regime 90th pct of nonzero (pre
 
 | tau | h | gap | 95% interval | verdict |
 |---|---|---|---|---|
-| fixed $1 | 1 | T2-T0 | [-0.2778, -0.0655] | **clears zero** |
-| fixed $1 | 1 | T2-T1 | [-0.0669, +0.0535] | includes zero |
-| fixed $1 | 1 | T2-T3 | [-0.0775, +0.1153] | includes zero |
-| fixed $1 | 1 | T3-T0 | [-0.3331, -0.0487] | **clears zero** |
-| fixed $1 | 1 | T3-T1 | [-0.1461, +0.1002] | includes zero |
-| fixed $1 | 3 | T2-T0 | [-0.2242, -0.0068] | **clears zero** |
-| fixed $1 | 3 | T2-T1 | [-0.1468, +0.0601] | includes zero |
-| fixed $1 | 3 | T2-T3 | [+0.0438, +0.3293] | **clears zero** |
-| fixed $1 | 3 | T3-T0 | [-0.4152, -0.1411] | **clears zero** |
-| fixed $1 | 3 | T3-T1 | [-0.3223, -0.0939] | **clears zero** |
-| fixed $1 | 6 | T2-T0 | [+0.0202, +0.1469] | **clears zero** |
-| fixed $1 | 6 | T2-T1 | [-0.0558, +0.0550] | includes zero |
-| fixed $1 | 6 | T2-T3 | [-0.0168, +0.1037] | includes zero |
-| fixed $1 | 6 | T3-T0 | [-0.0193, +0.1166] | includes zero |
-| fixed $1 | 6 | T3-T1 | [-0.0925, -0.0031] | **clears zero** |
-| fixed $1 | 12 | T2-T0 | [-0.0024, +0.0328] | includes zero |
-| fixed $1 | 12 | T2-T1 | [-0.0025, +0.0095] | includes zero |
-| fixed $1 | 12 | T2-T3 | [-0.0058, +0.0057] | includes zero |
-| fixed $1 | 12 | T3-T0 | [-0.0010, +0.0315] | includes zero |
-| fixed $1 | 12 | T3-T1 | [-0.0020, +0.0093] | includes zero |
-| fixed $10 | 1 | T2-T0 | [-0.4561, -0.0929] | **clears zero** |
-| fixed $10 | 1 | T2-T1 | [-0.2416, +0.0965] | includes zero |
-| fixed $10 | 1 | T2-T3 | [-0.3282, +0.1398] | includes zero |
-| fixed $10 | 1 | T3-T0 | [-0.3520, -0.0068] | **clears zero** |
-| fixed $10 | 1 | T3-T1 | [-0.1579, +0.2039] | includes zero |
-| fixed $10 | 3 | T2-T0 | [-0.0101, +0.2659] | includes zero |
-| fixed $10 | 3 | T2-T1 | [-0.0952, +0.2916] | includes zero |
-| fixed $10 | 3 | T2-T3 | [+0.0507, +0.2783] | **clears zero** |
-| fixed $10 | 3 | T3-T0 | [-0.1439, +0.0625] | includes zero |
-| fixed $10 | 3 | T3-T1 | [-0.2070, +0.0662] | includes zero |
-| fixed $10 | 6 | T2-T0 | [-0.0464, +0.2645] | includes zero |
-| fixed $10 | 6 | T2-T1 | [+0.0052, +0.2256] | **clears zero** |
-| fixed $10 | 6 | T2-T3 | [-0.0047, +0.1190] | includes zero |
-| fixed $10 | 6 | T3-T0 | [-0.0647, +0.1495] | includes zero |
-| fixed $10 | 6 | T3-T1 | [+0.0055, +0.1165] | **clears zero** |
-| fixed $10 | 12 | T2-T0 | [+0.0001, +0.0081] | **clears zero** |
-| fixed $10 | 12 | T2-T1 | [-0.0460, +0.0002] | includes zero |
-| fixed $10 | 12 | T2-T3 | [-0.0054, +0.0000] | includes zero |
-| fixed $10 | 12 | T3-T0 | [+0.0001, +0.0136] | **clears zero** |
-| fixed $10 | 12 | T3-T1 | [-0.0419, +0.0004] | includes zero |
-| per-regime q90 | 1 | T2-T0 | [-0.2085, -0.0241] | **clears zero** |
-| per-regime q90 | 1 | T2-T1 | [-0.2525, -0.0645] | **clears zero** |
-| per-regime q90 | 1 | T2-T3 | [-0.2051, +0.0700] | includes zero |
-| per-regime q90 | 1 | T3-T0 | [-0.1988, +0.0870] | includes zero |
-| per-regime q90 | 1 | T3-T1 | [-0.1784, -0.0089] | **clears zero** |
-| per-regime q90 | 3 | T2-T0 | [-0.2807, -0.0338] | **clears zero** |
-| per-regime q90 | 3 | T2-T1 | [-0.1699, -0.0169] | **clears zero** |
-| per-regime q90 | 3 | T2-T3 | [-0.1126, +0.1846] | includes zero |
-| per-regime q90 | 3 | T3-T0 | [-0.3336, -0.0491] | **clears zero** |
-| per-regime q90 | 3 | T3-T1 | [-0.2884, +0.0268] | includes zero |
-| per-regime q90 | 6 | T2-T0 | [-0.1220, +0.0066] | includes zero |
-| per-regime q90 | 6 | T2-T1 | [-0.0369, +0.0397] | includes zero |
-| per-regime q90 | 6 | T2-T3 | [-0.0790, +0.0125] | includes zero |
-| per-regime q90 | 6 | T3-T0 | [-0.1094, +0.0357] | includes zero |
-| per-regime q90 | 6 | T3-T1 | [-0.0228, +0.0722] | includes zero |
-| per-regime q90 | 12 | T2-T0 | [+0.0055, +0.0374] | **clears zero** |
-| per-regime q90 | 12 | T2-T1 | [-0.0474, +0.0006] | includes zero |
-| per-regime q90 | 12 | T2-T3 | [-0.0135, +0.0104] | includes zero |
-| per-regime q90 | 12 | T3-T0 | [+0.0033, +0.0427] | **clears zero** |
-| per-regime q90 | 12 | T3-T1 | [-0.0434, -0.0017] | **clears zero** |
-| per-regime q95 | 1 | T2-T0 | [-0.2317, +0.0448] | includes zero |
-| per-regime q95 | 1 | T2-T1 | [-0.1619, +0.0262] | includes zero |
-| per-regime q95 | 1 | T2-T3 | [-0.1828, +0.1157] | includes zero |
-| per-regime q95 | 1 | T3-T0 | [-0.1126, -0.0086] | **clears zero** |
-| per-regime q95 | 1 | T3-T1 | [-0.1287, +0.0570] | includes zero |
-| per-regime q95 | 3 | T2-T0 | [+0.0013, +0.2248] | **clears zero** |
-| per-regime q95 | 3 | T2-T1 | [-0.0656, +0.1612] | includes zero |
-| per-regime q95 | 3 | T2-T3 | [+0.0087, +0.2624] | **clears zero** |
-| per-regime q95 | 3 | T3-T0 | [-0.1489, +0.1111] | includes zero |
-| per-regime q95 | 3 | T3-T1 | [-0.2335, +0.0827] | includes zero |
-| per-regime q95 | 6 | T2-T0 | [-0.0076, +0.2870] | includes zero |
-| per-regime q95 | 6 | T2-T1 | [+0.0207, +0.2618] | **clears zero** |
-| per-regime q95 | 6 | T2-T3 | [-0.0117, +0.1420] | includes zero |
-| per-regime q95 | 6 | T3-T0 | [-0.0259, +0.1636] | includes zero |
-| per-regime q95 | 6 | T3-T1 | [+0.0059, +0.1321] | **clears zero** |
-| per-regime q95 | 12 | T2-T0 | [+0.0006, +0.0265] | **clears zero** |
-| per-regime q95 | 12 | T2-T1 | [-0.0401, -0.0006] | **clears zero** |
-| per-regime q95 | 12 | T2-T3 | [-0.0100, +0.0073] | includes zero |
-| per-regime q95 | 12 | T3-T0 | [+0.0013, +0.0233] | **clears zero** |
-| per-regime q95 | 12 | T3-T1 | [-0.0434, +0.0050] | includes zero |
+| price over $1 | 1 | T2-T0 | [-0.2778, -0.0655] | **clears zero** |
+| price over $1 | 1 | T2-T1 | [-0.0669, +0.0535] | includes zero |
+| price over $1 | 1 | T2-T3 | [-0.0775, +0.1153] | includes zero |
+| price over $1 | 1 | T3-T0 | [-0.3331, -0.0487] | **clears zero** |
+| price over $1 | 1 | T3-T1 | [-0.1461, +0.1002] | includes zero |
+| price over $1 | 3 | T2-T0 | [-0.2242, -0.0068] | **clears zero** |
+| price over $1 | 3 | T2-T1 | [-0.1468, +0.0601] | includes zero |
+| price over $1 | 3 | T2-T3 | [+0.0438, +0.3293] | **clears zero** |
+| price over $1 | 3 | T3-T0 | [-0.4152, -0.1411] | **clears zero** |
+| price over $1 | 3 | T3-T1 | [-0.3223, -0.0939] | **clears zero** |
+| price over $1 | 6 | T2-T0 | [+0.0202, +0.1469] | **clears zero** |
+| price over $1 | 6 | T2-T1 | [-0.0558, +0.0550] | includes zero |
+| price over $1 | 6 | T2-T3 | [-0.0168, +0.1037] | includes zero |
+| price over $1 | 6 | T3-T0 | [-0.0193, +0.1166] | includes zero |
+| price over $1 | 6 | T3-T1 | [-0.0925, -0.0031] | **clears zero** |
+| price over $1 | 12 | T2-T0 | [-0.0024, +0.0328] | includes zero |
+| price over $1 | 12 | T2-T1 | [-0.0025, +0.0095] | includes zero |
+| price over $1 | 12 | T2-T3 | [-0.0058, +0.0057] | includes zero |
+| price over $1 | 12 | T3-T0 | [-0.0010, +0.0315] | includes zero |
+| price over $1 | 12 | T3-T1 | [-0.0020, +0.0093] | includes zero |
+| price over $10 | 1 | T2-T0 | [-0.4561, -0.0929] | **clears zero** |
+| price over $10 | 1 | T2-T1 | [-0.2416, +0.0965] | includes zero |
+| price over $10 | 1 | T2-T3 | [-0.3282, +0.1398] | includes zero |
+| price over $10 | 1 | T3-T0 | [-0.3520, -0.0068] | **clears zero** |
+| price over $10 | 1 | T3-T1 | [-0.1579, +0.2039] | includes zero |
+| price over $10 | 3 | T2-T0 | [-0.0101, +0.2659] | includes zero |
+| price over $10 | 3 | T2-T1 | [-0.0952, +0.2916] | includes zero |
+| price over $10 | 3 | T2-T3 | [+0.0507, +0.2783] | **clears zero** |
+| price over $10 | 3 | T3-T0 | [-0.1439, +0.0625] | includes zero |
+| price over $10 | 3 | T3-T1 | [-0.2070, +0.0662] | includes zero |
+| price over $10 | 6 | T2-T0 | [-0.0464, +0.2645] | includes zero |
+| price over $10 | 6 | T2-T1 | [+0.0052, +0.2256] | **clears zero** |
+| price over $10 | 6 | T2-T3 | [-0.0047, +0.1190] | includes zero |
+| price over $10 | 6 | T3-T0 | [-0.0647, +0.1495] | includes zero |
+| price over $10 | 6 | T3-T1 | [+0.0055, +0.1165] | **clears zero** |
+| price over $10 | 12 | T2-T0 | [+0.0001, +0.0081] | **clears zero** |
+| price over $10 | 12 | T2-T1 | [-0.0460, +0.0002] | includes zero |
+| price over $10 | 12 | T2-T3 | [-0.0054, +0.0000] | includes zero |
+| price over $10 | 12 | T3-T0 | [+0.0001, +0.0136] | **clears zero** |
+| price over $10 | 12 | T3-T1 | [-0.0419, +0.0004] | includes zero |
+| biggest 10%
+of shortages | 1 | T2-T0 | [-0.2085, -0.0241] | **clears zero** |
+| biggest 10%
+of shortages | 1 | T2-T1 | [-0.2525, -0.0645] | **clears zero** |
+| biggest 10%
+of shortages | 1 | T2-T3 | [-0.2051, +0.0700] | includes zero |
+| biggest 10%
+of shortages | 1 | T3-T0 | [-0.1988, +0.0870] | includes zero |
+| biggest 10%
+of shortages | 1 | T3-T1 | [-0.1784, -0.0089] | **clears zero** |
+| biggest 10%
+of shortages | 3 | T2-T0 | [-0.2807, -0.0338] | **clears zero** |
+| biggest 10%
+of shortages | 3 | T2-T1 | [-0.1699, -0.0169] | **clears zero** |
+| biggest 10%
+of shortages | 3 | T2-T3 | [-0.1126, +0.1846] | includes zero |
+| biggest 10%
+of shortages | 3 | T3-T0 | [-0.3336, -0.0491] | **clears zero** |
+| biggest 10%
+of shortages | 3 | T3-T1 | [-0.2884, +0.0268] | includes zero |
+| biggest 10%
+of shortages | 6 | T2-T0 | [-0.1220, +0.0066] | includes zero |
+| biggest 10%
+of shortages | 6 | T2-T1 | [-0.0369, +0.0397] | includes zero |
+| biggest 10%
+of shortages | 6 | T2-T3 | [-0.0790, +0.0125] | includes zero |
+| biggest 10%
+of shortages | 6 | T3-T0 | [-0.1094, +0.0357] | includes zero |
+| biggest 10%
+of shortages | 6 | T3-T1 | [-0.0228, +0.0722] | includes zero |
+| biggest 10%
+of shortages | 12 | T2-T0 | [+0.0055, +0.0374] | **clears zero** |
+| biggest 10%
+of shortages | 12 | T2-T1 | [-0.0474, +0.0006] | includes zero |
+| biggest 10%
+of shortages | 12 | T2-T3 | [-0.0135, +0.0104] | includes zero |
+| biggest 10%
+of shortages | 12 | T3-T0 | [+0.0033, +0.0427] | **clears zero** |
+| biggest 10%
+of shortages | 12 | T3-T1 | [-0.0434, -0.0017] | **clears zero** |
+| biggest 5%
+of shortages | 1 | T2-T0 | [-0.2317, +0.0448] | includes zero |
+| biggest 5%
+of shortages | 1 | T2-T1 | [-0.1619, +0.0262] | includes zero |
+| biggest 5%
+of shortages | 1 | T2-T3 | [-0.1828, +0.1157] | includes zero |
+| biggest 5%
+of shortages | 1 | T3-T0 | [-0.1126, -0.0086] | **clears zero** |
+| biggest 5%
+of shortages | 1 | T3-T1 | [-0.1287, +0.0570] | includes zero |
+| biggest 5%
+of shortages | 3 | T2-T0 | [+0.0013, +0.2248] | **clears zero** |
+| biggest 5%
+of shortages | 3 | T2-T1 | [-0.0656, +0.1612] | includes zero |
+| biggest 5%
+of shortages | 3 | T2-T3 | [+0.0087, +0.2624] | **clears zero** |
+| biggest 5%
+of shortages | 3 | T3-T0 | [-0.1489, +0.1111] | includes zero |
+| biggest 5%
+of shortages | 3 | T3-T1 | [-0.2335, +0.0827] | includes zero |
+| biggest 5%
+of shortages | 6 | T2-T0 | [-0.0076, +0.2870] | includes zero |
+| biggest 5%
+of shortages | 6 | T2-T1 | [+0.0207, +0.2618] | **clears zero** |
+| biggest 5%
+of shortages | 6 | T2-T3 | [-0.0117, +0.1420] | includes zero |
+| biggest 5%
+of shortages | 6 | T3-T0 | [-0.0259, +0.1636] | includes zero |
+| biggest 5%
+of shortages | 6 | T3-T1 | [+0.0059, +0.1321] | **clears zero** |
+| biggest 5%
+of shortages | 12 | T2-T0 | [+0.0006, +0.0265] | **clears zero** |
+| biggest 5%
+of shortages | 12 | T2-T1 | [-0.0401, -0.0006] | **clears zero** |
+| biggest 5%
+of shortages | 12 | T2-T3 | [-0.0100, +0.0073] | includes zero |
+| biggest 5%
+of shortages | 12 | T3-T0 | [+0.0013, +0.0233] | **clears zero** |
+| biggest 5%
+of shortages | 12 | T3-T1 | [-0.0434, +0.0050] | includes zero |
 
 ## Per-cell performance
 
-### tau = fixed $1, h = 1 (5 min)
+### tau = price over $1, h = 1 (5 min)
 
 Base rate 0.00112 — 109 positives of 97298.
 
@@ -118,7 +158,7 @@ Base rate 0.00112 — 109 positives of 97298.
 | T3 | random_forest | 0.5580 | 498x | 0.994 |
 | T3 | mlp | 0.6126 | 547x | 0.952 |
 
-### tau = fixed $1, h = 3 (15 min)
+### tau = price over $1, h = 3 (15 min)
 
 Base rate 0.00112 — 109 positives of 97288.
 
@@ -142,7 +182,7 @@ Base rate 0.00112 — 109 positives of 97288.
 | T3 | random_forest | 0.2038 | 182x | 0.992 |
 | T3 | mlp | 0.4134 | 369x | 0.947 |
 
-### tau = fixed $1, h = 6 (30 min)
+### tau = price over $1, h = 6 (30 min)
 
 Base rate 0.00112 — 109 positives of 97277.
 
@@ -166,7 +206,7 @@ Base rate 0.00112 — 109 positives of 97277.
 | T3 | random_forest | 0.2435 | 217x | 0.986 |
 | T3 | mlp | 0.3061 | 273x | 0.943 |
 
-### tau = fixed $1, h = 12 (60 min)
+### tau = price over $1, h = 12 (60 min)
 
 Base rate 0.00112 — 109 positives of 97264.
 
@@ -190,7 +230,7 @@ Base rate 0.00112 — 109 positives of 97264.
 | T3 | random_forest | 0.0247 | 22x | 0.824 |
 | T3 | mlp | 0.0504 | 45x | 0.948 |
 
-### tau = fixed $10, h = 1 (5 min)
+### tau = price over $10, h = 1 (5 min)
 
 Base rate 0.00029 — 28 positives of 97298.
 
@@ -214,7 +254,7 @@ Base rate 0.00029 — 28 positives of 97298.
 | T3 | random_forest | 0.5302 | 1842x | 0.964 |
 | T3 | mlp | 0.3952 | 1373x | 0.984 |
 
-### tau = fixed $10, h = 3 (15 min)
+### tau = price over $10, h = 3 (15 min)
 
 Base rate 0.00029 — 28 positives of 97288.
 
@@ -238,7 +278,7 @@ Base rate 0.00029 — 28 positives of 97288.
 | T3 | random_forest | 0.1798 | 625x | 0.981 |
 | T3 | mlp | 0.3722 | 1293x | 0.986 |
 
-### tau = fixed $10, h = 6 (30 min)
+### tau = price over $10, h = 6 (30 min)
 
 Base rate 0.00029 — 28 positives of 97277.
 
@@ -262,7 +302,7 @@ Base rate 0.00029 — 28 positives of 97277.
 | T3 | random_forest | 0.0610 | 212x | 0.978 |
 | T3 | mlp | 0.3846 | 1336x | 0.983 |
 
-### tau = fixed $10, h = 12 (60 min)
+### tau = price over $10, h = 12 (60 min)
 
 Base rate 0.00029 — 28 positives of 97264.
 
@@ -286,7 +326,8 @@ Base rate 0.00029 — 28 positives of 97264.
 | T3 | random_forest | 0.0040 | 14x | 0.839 |
 | T3 | mlp | 0.0042 | 15x | 0.942 |
 
-### tau = per-regime q90, h = 1 (5 min)
+### tau = biggest 10%
+of shortages, h = 1 (5 min)
 
 Base rate 0.00154 — 150 positives of 97298.
 
@@ -310,7 +351,8 @@ Base rate 0.00154 — 150 positives of 97298.
 | T3 | random_forest | 0.5310 | 344x | 0.996 |
 | T3 | mlp | 0.4276 | 277x | 0.943 |
 
-### tau = per-regime q90, h = 3 (15 min)
+### tau = biggest 10%
+of shortages, h = 3 (15 min)
 
 Base rate 0.00154 — 150 positives of 97288.
 
@@ -334,7 +376,8 @@ Base rate 0.00154 — 150 positives of 97288.
 | T3 | random_forest | 0.3320 | 215x | 0.974 |
 | T3 | mlp | 0.3189 | 207x | 0.937 |
 
-### tau = per-regime q90, h = 6 (30 min)
+### tau = biggest 10%
+of shortages, h = 6 (30 min)
 
 Base rate 0.00154 — 150 positives of 97277.
 
@@ -358,7 +401,8 @@ Base rate 0.00154 — 150 positives of 97277.
 | T3 | random_forest | 0.2787 | 181x | 0.977 |
 | T3 | mlp | 0.2361 | 153x | 0.940 |
 
-### tau = per-regime q90, h = 12 (60 min)
+### tau = biggest 10%
+of shortages, h = 12 (60 min)
 
 Base rate 0.00154 — 150 positives of 97264.
 
@@ -382,7 +426,8 @@ Base rate 0.00154 — 150 positives of 97264.
 | T3 | random_forest | 0.0326 | 21x | 0.787 |
 | T3 | mlp | 0.0459 | 30x | 0.908 |
 
-### tau = per-regime q95, h = 1 (5 min)
+### tau = biggest 5%
+of shortages, h = 1 (5 min)
 
 Base rate 0.00077 — 75 positives of 97298.
 
@@ -406,7 +451,8 @@ Base rate 0.00077 — 75 positives of 97298.
 | T3 | random_forest | 0.7179 | 931x | 0.966 |
 | T3 | mlp | 0.4189 | 543x | 0.945 |
 
-### tau = per-regime q95, h = 3 (15 min)
+### tau = biggest 5%
+of shortages, h = 3 (15 min)
 
 Base rate 0.00077 — 75 positives of 97288.
 
@@ -430,7 +476,8 @@ Base rate 0.00077 — 75 positives of 97288.
 | T3 | random_forest | 0.3497 | 454x | 0.972 |
 | T3 | mlp | 0.3604 | 467x | 0.951 |
 
-### tau = per-regime q95, h = 6 (30 min)
+### tau = biggest 5%
+of shortages, h = 6 (30 min)
 
 Base rate 0.00077 — 75 positives of 97277.
 
@@ -454,7 +501,8 @@ Base rate 0.00077 — 75 positives of 97277.
 | T3 | random_forest | 0.1118 | 145x | 0.948 |
 | T3 | mlp | 0.3668 | 476x | 0.951 |
 
-### tau = per-regime q95, h = 12 (60 min)
+### tau = biggest 5%
+of shortages, h = 12 (60 min)
 
 Base rate 0.00077 — 75 positives of 97264.
 

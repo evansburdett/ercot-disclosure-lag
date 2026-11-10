@@ -5,6 +5,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{graphicx,booktabs,amsmath,amssymb,geometry}
+\usepackage{float}   % [H] pins the glossary where it is read, not where LaTeX prefers
 \usepackage[round,authoryear]{natbib}
 \usepackage{hyperref}
 \geometry{margin=1in}
@@ -111,24 +112,78 @@ regularized linear model instead of the biggest model we could fit.
 \end{itemize}
 
 \paragraph{The findings in plain terms.}
+The six sentences below are the whole paper. Everything after them is how we know.
+
 \begin{enumerate}
-  \item Half an hour ahead, the hidden data does carry real predictive value over a
-        basic public baseline.
-  \item Sixty days later it carries the same value. The delay destroys nothing we could
-        measure.
-  \item At the day-ahead bid deadline, which is where money is actually committed,
-        nothing we measured clears zero at all.
-  \item That day-ahead null is not an absence of information. In sample the tiers
-        separate cleanly, and scrambling the hidden data makes the forecast better, so
-        the data is not inert but misleading.
-  \item The reason is that the hidden record splits in two. The part a public observer
-        could already infer is redundant, and the part they could not infer does not
-        survive ERCOT's January 2025 rule change.
-  \item So the length of the disclosure lag is probably the wrong thing to argue about.
-        The behaviour it hides goes stale faster than the lag expires.
+  \item Half an hour ahead, the secret data does help. A model that can see it forecasts
+        price spikes better than one that cannot.
+  \item Sixty days later it helps just as much. Waiting out the delay costs you nothing
+        we could measure.
+  \item A day ahead, at the hour when a trader actually has to commit money, nothing we
+        measured was bigger than the noise.
+  \item That is not the same as there being nothing there. Scored on the same year it
+        learned from, the model uses the secret data heavily; and scrambling that data
+        makes the forecast better, which means the data is not useless but actively
+        misleading.
+  \item The reason is that the secret record splits in two. The half a public observer
+        could have worked out anyway tells them nothing new, and the half they could not
+        have worked out stops being true after ERCOT changed its rules in January 2025.
+  \item So the length of the sixty-day wait is probably the wrong thing to argue about.
+        The behaviour it hides goes stale faster than the wait runs out.
 \end{enumerate}
 
-We assume no background in power markets and define the domain terms as they come up.
+We assume no background in power markets, and define the domain terms as they come up.
+Table~\ref{tab:glossary} collects the ones that recur, in plain words, so the rest of
+the paper can be read without hunting for a definition.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Every recurring term of art in this paper, in plain words.}
+\label{tab:glossary}
+\begin{tabular}{p{0.30\linewidth}p{0.62\linewidth}}
+\toprule
+\textbf{Term} & \textbf{What it means here} \\
+\midrule
+Scarcity adder, \texttt{RTORPA} & The extra dollars ERCOT adds onto the price of
+  electricity when spare generating capacity runs low. We predict this and call it the
+  \emph{shortage price}. \\
+Spike & A moment when the shortage price goes above whatever level we have set. \\
+Tier (T0--T3) & A level of information. All four tiers use the same models and the same
+  training years; only what the model is allowed to see changes. \\
+Ablation & Comparing those tiers, so that any difference has to come from the
+  information rather than from the model. \\
+PR-AUC, average precision & Our score. Rank every moment from most likely to spike to
+  least, then measure how many real spikes landed near the top. 1.00 is perfect. \\
+Base rate, no-skill & What random guessing scores. Here it is 0.0015, not 0.5, because
+  spikes are rare. Every PR-AUC in this paper is quoted next to it. \\
+Lift & How many times better than random guessing. \\
+Persistence baseline & The lazy guess: assume the shortage price stays exactly where it
+  is now. It is much harder to beat than it sounds. \\
+Gap & The difference in score between two tiers, which is the quantity the study
+  estimates. \\
+Block bootstrap, 95\% interval & We redo a comparison on 500 reshuffles of whole days
+  and report the range the answer falls in. Whole days, because scarcity arrives in
+  clumps. \\
+Clears zero & The whole range falls on one side of zero, so the difference is real
+  rather than noise. A range that contains zero could just as easily be nothing. \\
+Null result & We measured and found no difference. Reported as a finding, not hidden. \\
+In sample / out of sample & Scored on the year the model learned from, versus a later
+  year it has never seen. Only the second one counts. \\
+Regime & A stretch of time under one set of market rules. ERCOT changed the rules in
+  January 2025, which splits our window in two. \\
+Preregistration & We wrote down what we would measure before we measured it, and every
+  later change is a dated amendment in \texttt{docs/preregistration\_stage\_c.md}. \\
+Leak canary, dilution & We hide the right answer among the real inputs and check the
+  model finds it. It scores 1.00 alone and 0.86 among 113 others, which tells us how
+  much a weak signal can get lost in a crowd. \\
+$R^2$ & How well one thing predicts another. 1.0 is perfect, 0 is no better than always
+  guessing the average, and a negative value is worse than that. \\
+Day-ahead market, bid deadline & ERCOT's market for tomorrow's power, which closes at
+  10:00 the previous morning. That hour is when a trader has to commit. \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Related Work}
 
