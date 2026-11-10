@@ -127,8 +127,11 @@ def write_markdown(res: pd.DataFrame, gaps: pd.DataFrame, checks: dict, path: st
           f"- leak canary (scale-free): **{checks.get('leak_canary_scale_free', float('nan')):.4f}**",
           f"- shuffle control: **{sh.get('mean', float('nan')):.4f}** mean of 3 permutations",
           f"- in-sample monotonicity: passed=**{mono.get('passed')}** at C={mono.get('C_used')}",
-          "- day-ahead leakage: 7 tests in `tests/test_dayahead.py`, including that",
-          "  poisoning every value after the bid deadline leaves the features unchanged", ""]
+          "- day-ahead leakage: 11 tests in `tests/test_dayahead.py`, including that",
+          "  poisoning every value after the bid deadline leaves the features unchanged",
+          "- forecast vintages: audited in `reports/forecast_vintages.csv`. All 2244",
+          "  product-day pairs were published before the deadline, the tightest margin",
+          "  being 5 minutes for wind and solar.", ""]
     with open(path, "w") as fh:
         fh.write("\n".join(L))
     return path

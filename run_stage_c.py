@@ -34,7 +34,8 @@ from src.data.adders import build_interval_table
 from src.data.regimes import ORDC_CHANGE, resolve_tau
 from src.eval.metrics import evaluate
 from src.eval.validity import insample_monotonicity, shuffle_confidential
-from src.features.dayahead_tiers import build_dayahead_tiers, deadline_for
+from src.features.dayahead_tiers import (assert_no_future_features, build_dayahead_tiers,
+                                         deadline_for)
 from src.models.train import fit_and_score, make_model
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -107,6 +108,8 @@ def main() -> int:
     forecasts = load_parquet_dir("data/processed/dayahead", "day-ahead forecasts")
     dam = load_parquet_dir("data/processed/dam_disclosure", "DAM disclosure")
 
+    # Refuse to fit anything if either confidential source reaches past the bid deadline.
+    assert_no_future_features(forecasts, dam)
     tiers = build_dayahead_tiers(table, forecasts, dam, lag_days=cfg["disclosure"]["lag_days"])
     for t in TIERS:
         tiers[t] = tiers[t].replace([np.inf, -np.inf], np.nan).astype(np.float32)

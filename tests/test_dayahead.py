@@ -139,3 +139,48 @@ def test_daylight_saving_fallback_day_is_marked_missing():
     out = _broadcast_hourly(hourly, target, "x_")
     assert pd.isna(out["x_value"].iloc[0]), "fall-back day should be marked missing"
     assert out["x_value"].iloc[1] == 106.0, "the ordinary day should join normally"
+
+
+# ---------------------------------------------------------------------------
+# The vintage filter. This is the whole leakage control for Stage C: a forecast
+# published at 10:01 on D-1 is one a bidder could not have had.
+# ---------------------------------------------------------------------------
+class _FakeApi:
+    """Stands in for the ERCOT archive listing, so the test needs no network."""
+
+    def __init__(self, stamps):
+        self.stamps = [pd.Timestamp(s) for s in stamps]
+
+    def list_archives(self, emil, start, end, size=1000):
+        lo, hi = pd.Timestamp(start), pd.Timestamp(end)
+        return [{"postDatetime": s.isoformat(), "docId": i}
+                for i, s in enumerate(self.stamps) if lo <= s < hi]
+
+
+def test_vintage_filter_never_picks_one_published_after_the_deadline():
+    from src.data.ingest_dayahead import pick_vintages
+    day = pd.Timestamp("2024-06-10")
+    api = _FakeApi(["2024-06-09 08:00", "2024-06-09 09:55",
+                    "2024-06-09 10:00",   # exactly on the deadline, allowed
+                    "2024-06-09 10:05",   # one a bidder could not have had
+                    "2024-06-09 23:00"])
+    chosen = pick_vintages(api, "np3-565-cd", day, day, deadline_hour=10)
+    assert pd.Timestamp(chosen[day]["postDatetime"]) == pd.Timestamp("2024-06-09 10:00")
+
+
+def test_vintage_filter_takes_the_latest_eligible_not_the_first():
+    from src.data.ingest_dayahead import pick_vintages
+    day = pd.Timestamp("2024-06-10")
+    api = _FakeApi(["2024-06-09 02:00", "2024-06-09 06:00", "2024-06-09 09:50"])
+    chosen = pick_vintages(api, "np3-565-cd", day, day, deadline_hour=10)
+    assert pd.Timestamp(chosen[day]["postDatetime"]) == pd.Timestamp("2024-06-09 09:50")
+
+
+def test_day_with_no_eligible_vintage_is_dropped_not_backfilled():
+    """A day whose only forecasts arrived after the deadline must be absent, not
+    filled from an older day. Missing data is a finding, never an interpolation."""
+    from src.data.ingest_dayahead import pick_vintages
+    day = pd.Timestamp("2024-06-10")
+    api = _FakeApi(["2024-06-08 09:00", "2024-06-09 11:00"])
+    chosen = pick_vintages(api, "np3-565-cd", day, day, deadline_hour=10)
+    assert day not in chosen
