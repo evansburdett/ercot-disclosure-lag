@@ -125,7 +125,7 @@ s.addText("When spare power runs low, ERCOT adds extra dollars onto the price of
 s.addText(points([
   `We are trying to figure out if the shortage price jumps above a set threshold ${REF.h_minutes} minutes from now.`,
   `The threshold we use is the worst 10% of shortage moments: $${TAU90.pre.toFixed(2)} before ERCOT's January 2025 rule change, $${TAU90.post.toFixed(2)} after it.`,
-  `Big jumps are rare. About 1 in ${REF.one_in} intervals. There are ${REF.n_positive} out of ${REF.n_test.toLocaleString()} jump intervals in the year we tested on. These are called spikes.`,
+  `Big jumps are rare. About 1 in ${REF.one_in} intervals. There are ${REF.n_positive} spike intervals out of ${REF.n_test.toLocaleString()} in the year we tested on. These are called spikes.`,
 ]), Object.assign({ x: 0.9, y: 2.35, w: 11.6, h: 3.0 }, BODY));
 note(s, "We tested three other thresholds as well, to check the answer does not depend on where we drew it. They are in the backup slides.", 5.65);
 s.addNotes("A moment is one five-minute interval. If asked why two dollar figures: after the 2025 change the same shortage pays less, so one fixed line would count the two years differently.");
@@ -140,9 +140,9 @@ s.addTable([
   [head("1.000"), "We correctly predict that every spike ranks above every other interval."],
   [head(REF.base_rate.toFixed(4)), "What we get by guessing at random."],
   [head(AP_LAZY.toFixed(3)), "No model at all. We guess the interval stays how it currently is."],
-  [head(AP_T0.toFixed(3)), "Every scrap of public data, with a fitted model."],
+  [head(AP_T0.toFixed(3)), "Public prices, demand, wind, solar and the calendar, with a fitted model."],
 ], Object.assign({ x: 1.4, y: 2.3, w: 10.6, colW: [1.9, 8.7], rowH: 0.56 }, TBL));
-claim(s, "All that public data buys you 0.004 over doing nothing. That is why the secret data is worth asking about.", 5.2);
+claim(s, "Those basics buy you 0.004 over doing nothing. That is why the secret data is worth asking about.", 5.2);
 note(s, "The proper name for this scoring technique is average precision, also written PR-AUC. Accuracy is useless here: \"no spike, ever\" is right 99.8% of the time.", 5.95);
 s.addNotes(
   "The metric is sklearn's average_precision_score. Sort every moment by the model's score, walk down the list, and each time you hit a real spike record the precision at that point. Average those. AP = sum of (R_n - R_{n-1}) * P_n, the area under the precision-recall curve.\n\n" +
@@ -167,7 +167,7 @@ note(s, "T2 is a best case that nobody can actually have. It is there to measure
 /* 6 */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
 s.addText("The data, and how we split it", { placeholder: "title" });
-s.addText("Eleven gigabytes from ERCOT: the shortage price every five minutes, the public demand and wind forecasts, and both sixty-day disclosures.",
+s.addText("Eleven gigabytes from ERCOT: the shortage price, the public demand and wind forecasts, and both sixty-day disclosures.",
   { x: 0.9, y: 1.45, w: 11.6, h: 0.6, fontSize: 18, color: BLACK, isTextBox: true });
 s.addTable([
   [head("What we use it for"), head("Dates"), head("How long")],
@@ -176,12 +176,14 @@ s.addTable([
   ["Test on it, once, at the end", `${B.splits.test[0]} to ${B.splits.test[1]}`, "11 months"],
 ], Object.assign({ x: 1.2, y: 2.3, w: 11.0, colW: [4.4, 4.4, 2.2], rowH: 0.6 }, TBL));
 claim(s, "We split by date, never at random. Shuffling would let a model learn from its own future.", 4.9);
-note(s, "Spikes clump: if one interval is a spike, the next is 81% likely to be one too, so a random split lets a model memorise its way to a good score.", 5.6);
+note(s, "Spikes clump: if one interval is a spike, the next is 81% likely to be one too.", 5.6);
+note(s, "Every training and tuning month comes before ERCOT's January 2025 rule change. Every test month comes after. The model is tested on rules it never saw.", 6.25);
+s.addNotes("That 81% is why a random split would be fatal here rather than merely sloppy: shuffling rows would put 14:05 in training and 14:10 in test, and the model would score well by memorising its way through an episode it had already seen.");
 s.addNotes("That is deliberate: it is the harder test and the one a real forecaster faces. We also never fill in a missing reading. Where ERCOT has a gap we leave a gap, because the gap is itself a finding.");
 
 /* 7 */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
-s.addText("Thirty minutes ahead: the levels come out in order", { placeholder: "title" });
+s.addText("First pass results", { placeholder: "title" });
 s.addImage({ path: path.join(FIG, "tiers_stage_b_logistic_regression.png"),
   x: 0.7, y: 1.5, w: 7.8, h: 4.6 });
 const rows7 = [[head("Level"), head("Score")]];
@@ -217,7 +219,7 @@ s.addTable(rows8, Object.assign({ x: 0.75, y: 1.65, w: 11.9, colW: [2.5, 4.3, 2.
   rowH: 0.8 }, TBL));
 claim(s, "The secret data is worth something, and sixty days later it is still worth about the same.", 4.85);
 claim(s, "What the wait costs cannot be told apart from nothing.", 5.45);
-note(s, "A range that straddles zero could just as easily be nothing. Ranges come from redoing each comparison on 500 reshuffles of whole days.", 6.1);
+note(s, "A range that straddles zero could just as easily be nothing. Ranges come from redoing each comparison on 500 resamples of whole days.", 6.1);
 s.addNotes("If pressed on which model: this is logistic regression. The model we preregistered was a random forest, it overfits as information is added, and it does not support this cleanly. Backup slide 5 shows both. Saying so unprompted is the stronger move.");
 
 /* 9 */
@@ -237,11 +239,12 @@ s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
 s.addText("A day ahead, nothing is bigger than the noise", { placeholder: "title" });
 s.addImage({ path: path.join(FIG, "stage_c_gaps.png"), x: 2.6, y: 1.45, w: 6.3, h: 4.75 });
 s.addText(points([
-  "All forty ranges include zero.",
+  "All 24 ranges include zero.",
   "Both models, every way of drawing the spike line.",
   `The cost of the sixty-day wait: ${ivl(cRefC("lr", "T2p-T3p"))}.`,
 ]), Object.assign({ x: 9.2, y: 2.2, w: 3.5, h: 2.8 }, BODY, { fontSize: 16, paraSpaceAfter: 14 }));
 note(s, "Taken at face value, the secret bidding record is worth nothing a day out. We do not think it should be taken at face value.", 6.35);
+s.addNotes("The chart draws the three headline comparisons at four spike thresholds under two models, which is 24 intervals. We computed 40 in all, including two comparisons the chart does not draw. All 40 include zero.");
 
 /* 11 */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
@@ -255,7 +258,7 @@ s.addTable([
   { fontSize: 17 }));
 s.addText("At the hour it would matter, we found no usable information behind the sixty-day wait.",
   { x: 0.9, y: 4.35, w: 11.6, h: 0.7, fontSize: 23, bold: true, color: BLACK, isTextBox: true });
-note(s, "We would hold back on two things: at thirty minutes the two models disagree, and our 150 spike moments are really only 28 separate episodes on 26 days.", 5.35);
+note(s, "What we would hold back on: the thirty-minute answer depends on which model you use, and our 150 spike moments are really only 28 separate episodes on 26 days.", 5.35);
 s.addText("Thank you. Questions?",
   { x: 0.9, y: 6.2, w: 11.6, h: 0.5, fontSize: 18, color: GRAY, align: "center",
     isTextBox: true });
