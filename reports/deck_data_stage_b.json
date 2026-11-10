@@ -17,6 +17,43 @@
       "2025-12-04"
     ]
   },
+  "thresholds": [
+    {
+      "spec": "regime_q90",
+      "pre": 2.965320000000003,
+      "post": 0.5055000000000002,
+      "n_positive": 150
+    },
+    {
+      "spec": "regime_q95",
+      "pre": 10.0,
+      "post": 2.3732599999999984,
+      "n_positive": 75
+    },
+    {
+      "spec": "fixed_1",
+      "pre": 1.0,
+      "post": 1.0,
+      "n_positive": 109
+    },
+    {
+      "spec": "fixed_10",
+      "pre": 10.0,
+      "post": 10.0,
+      "n_positive": 28
+    }
+  ],
+  "grid": {
+    "n_taus": 4,
+    "n_horizons": 4,
+    "horizons_minutes": [
+      5,
+      15,
+      30,
+      60
+    ],
+    "n_cells": 16
+  },
   "reference": {
     "tau_spec": "regime_q90",
     "h": 6,

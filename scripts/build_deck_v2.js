@@ -30,6 +30,8 @@
  *   interval contains zero         -> "could just as easily be nothing"
  *   day-ahead market               -> "the next-day market"
  *   out of sample                  -> "a year the model has never seen"
+ *   grid cell                      -> "run", defined on the spike slide
+ *   interval / threshold tau       -> "where we drew the line", in dollars
  *
  * Version 1 of the deck is the frozen fallback and nothing here writes to it.
  *
@@ -159,6 +161,30 @@ s.addText(points([
 ]), Object.assign({ x: 0.9, y: 2.4, w: 11.6, h: 3.2 }, BODY));
 note(s, "We call one of those jumps a spike. Everything from here on is about catching spikes.", 5.85);
 
+/* 4 ------------------------------------------------- what counts as a spike */
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The question" });
+s.addText("What counts as a spike", { placeholder: "title" });
+s.addText("A spike is the shortage price going above a set dollar figure. We tried four of them.",
+  { x: 0.9, y: 1.52, w: 11.6, h: 0.5, fontSize: 19, bold: true, color: BLACK, isTextBox: true });
+const TAU_NAME = {
+  regime_q90: "Worst 10% of shortage moments",
+  regime_q95: "Worst 5% of shortage moments",
+  fixed_1: "A flat $1",
+  fixed_10: "A flat $10",
+};
+const rows4 = [[head("Where we drew the line"), head("Before the\n2025 rule change"),
+                head("After it"), head("Spikes found in\nthe test year")]];
+B.thresholds.forEach((t) => rows4.push([
+  TAU_NAME[t.spec] || t.spec,
+  "$" + t.pre.toFixed(2), "$" + t.post.toFixed(2), String(t.n_positive),
+]));
+s.addTable(rows4, Object.assign({ x: 0.9, y: 2.25, w: 11.6, colW: [5.2, 2.4, 1.8, 2.2],
+  rowH: 0.55 }, TBL));
+claim(s, `Four lines, times four forecast distances, is ${B.grid.n_cells} separate runs of the whole study.`, 5.15);
+note(s, `So "8 of ${B.grid.n_cells}" later in this talk means eight of those ${B.grid.n_cells} runs. It does not mean eight spikes.`, 5.8);
+note(s, "Two columns because ERCOT changed its shortage pricing in January 2025.", 6.35);
+s.addNotes("The four distances are " + B.grid.horizons_minutes.join(", ") + " minutes ahead. If anyone asks where $2.97 comes from: it is the 90th percentile of the shortage price over the moments when there was one at all, measured separately on each side of the rule change.");
+
 /* 4 ------------------------------------------------- how a forecast scores */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The question" });
 s.addText("How we score a forecast", { placeholder: "title" });
@@ -200,9 +226,42 @@ s.addTable([
 claim(s, "The third one is the study. The first two are how we get to it.", 4.9);
 note(s, "For each one we also work out the range we are 95% sure of, by redoing the comparison on 500 reshuffles of whole days.", 5.6);
 
-/* 7 ------------------------------------------------- the data was a fight */
-pres.addSection({ title: "What the data forced" });
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "What the data forced" });
+/* 7 ----------------------------------------------- where the data came from */
+pres.addSection({ title: "The data" });
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The data" });
+s.addText("Where the data came from", { placeholder: "title" });
+s.addTable([
+  [head("What"), head("Where we got it"), head("How much")],
+  ["The shortage price, which is the thing we predict", "ERCOT's free yearly archive",
+   "a reading every\n5 minutes, 561 days"],
+  ["Demand, wind, solar, cleared prices", "ERCOT's public reports", "561 days"],
+  ["The secret offers, once the sixty days are up", "ERCOT's 60-day disclosure",
+   "621 days, 6.5 GB"],
+  ["The secret next-day bids, same sixty-day delay", "ERCOT's 60-day day-ahead disclosure",
+   "621 days, 4.6 GB"],
+], Object.assign({ x: 0.8, y: 1.7, w: 11.8, colW: [4.9, 4.3, 2.6], rowH: 0.72 }, TBL));
+claim(s, "Eleven gigabytes in all. Every download is kept, so one command re-runs the whole study from scratch.", 5.15);
+note(s, "The last two needed an ERCOT account. The first two did not.", 5.8);
+note(s, "We never fill in a missing reading. Where ERCOT has a gap we leave a gap, because the gap is itself a finding.", 6.35);
+s.addNotes("561 days is 2024-05-23 to 2025-12-04. The disclosure archives start earlier, which is why they have more days.");
+
+/* 8 ------------------------------------------------------- how we split time */
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The data" });
+s.addText("How we split the time", { placeholder: "title" });
+s.addText("We split by date, never at random.",
+  { x: 0.9, y: 1.6, w: 11.6, h: 0.5, fontSize: 21, bold: true, color: BLACK, isTextBox: true });
+s.addTable([
+  [head("What we use it for"), head("Dates"), head("How long")],
+  ["Learn from it", `${B.splits.train[0]} to ${B.splits.train[1]}`, "5 months"],
+  ["Choose the settings", `${B.splits.validation[0]} to ${B.splits.validation[1]}`, "2 months"],
+  ["Test on it, once, at the end", `${B.splits.test[0]} to ${B.splits.test[1]}`, "11 months"],
+], Object.assign({ x: 1.2, y: 2.4, w: 11.0, colW: [4.4, 4.4, 2.2], rowH: 0.7 }, TBL));
+claim(s, "Shuffling the rows at random would let a model learn from its own future. Every score in this talk comes from the test months.", 4.9);
+note(s, "The test months are also after ERCOT's January 2025 rule change, so the models are judged under rules they never saw while learning.", 5.75);
+note(s, "That is deliberate. It is the harder test, and it is the one a real forecaster faces.", 6.3);
+
+/* 9 ------------------------------------------------- the data was a fight */
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The data" });
 s.addText("ERCOT keeps its secrets longer than its public data", { placeholder: "title" });
 s.addTable([
   [head("What ERCOT publishes"), head("How far back\nyou can get it")],
@@ -215,7 +274,7 @@ claim(s, "The secret archive goes back thirty times further than the public data
 note(s, "We found the shortage prices in a free yearly archive, so this half of the study needed no special access.", 5.65);
 
 /* 8 ----------------------------------------------------------- why 30 min */
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "What the data forced" });
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The data" });
 s.addText("Why we forecast thirty minutes ahead", { placeholder: "title" });
 s.addImage({ path: path.join(FIG, "persistence_vs_horizon.png"), x: 0.7, y: 1.5, w: 7.2, h: 4.28 });
 s.addText(points([
@@ -246,9 +305,9 @@ s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
 s.addText("The two models disagree, and we say so", { placeholder: "title" });
 s.addImage({ path: path.join(FIG, "grid_T2_minus_T0.png"), x: 0.5, y: 1.5, w: 6.0, h: 3.44 });
 s.addImage({ path: path.join(FIG, "grid_lr_T2_minus_T0.png"), x: 6.8, y: 1.5, w: 6.0, h: 3.44 });
-s.addText(`The model we committed to before seeing any results. ${cRF("T2-T0").positive} of 16 say the secret data helps, and the answer flips depending on how far ahead you look.`,
+s.addText(`The model we committed to before seeing any results. The secret data helps in ${cRF("T2-T0").positive} of the ${B.grid.n_cells} runs, and the answer flips depending on how far ahead you look.`,
   { x: 0.5, y: 5.02, w: 6.0, h: 0.7, fontSize: 15, color: GRAY, isTextBox: true });
-s.addText(`The second model. ${cLR("T2-T0").positive} of 16 say it helps, ${cLR("T2-T0").negative} say it hurts.`,
+s.addText(`The second model. It helps in ${cLR("T2-T0").positive} of the ${B.grid.n_cells} runs, and hurts in ${cLR("T2-T0").negative}.`,
   { x: 6.8, y: 5.02, w: 6.0, h: 0.7, fontSize: 15, color: GRAY, isTextBox: true });
 claim(s, "The first model gets worse as we give it more information. That is the model memorising, not a fact about the data.", 5.75);
 note(s, "We chose it in advance, so its messy answer gets reported first and not buried.", 6.3);
@@ -256,13 +315,13 @@ note(s, "We chose it in advance, so its messy answer gets reported first and not
 /* 11 ------------------------------------------------------- the gaps */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
 s.addText("Is the difference real, or could it be nothing?", { placeholder: "title" });
-const rows11 = [[head("Comparison"), head("Combinations where\nit is real"), head("Range at 30 minutes"), head("Answer")]];
+const rows11 = [[head("Comparison"), head("Runs where the\ndifference is real"), head("Range at 30 minutes"), head("Answer")]];
 [["T2 minus T0", "T2-T0"], ["T3 minus T0", "T3-T0"], ["T2 minus T3", "T2-T3"]]
   .forEach(([label, key]) => {
     const c = cLR(key), r = gLR(key);
     rows11.push([
       { text: label, options: { bold: true } },
-      `${c.positive} of ${c.total}`,
+      `${c.positive} of ${c.total} runs`,
       ivl(r),
       { text: c.positive > 0 ? "Real" : "Could be nothing", options: { bold: true } },
     ]);
@@ -270,8 +329,8 @@ const rows11 = [[head("Comparison"), head("Combinations where\nit is real"), hea
 s.addTable(rows11, Object.assign({ x: 0.9, y: 1.75, w: 11.6, colW: [3.0, 2.8, 3.2, 2.6], rowH: 0.78 },
   TBL, { fontSize: 15 }));
 claim(s, "The secret data is worth something, and sixty days later it is still worth about the same.", 4.7);
-claim(s, "What the wait costs is too small to tell apart from nothing, in every single combination.", 5.35);
-note(s, "Second model, 500 reshuffles of whole days, all sixteen combinations reported.", 6.0);
+claim(s, "What the wait costs is too small to tell apart from nothing, in every single run.", 5.35);
+note(s, `Second model, 500 reshuffles of whole days, all ${B.grid.n_cells} runs reported rather than the best one.`, 6.0);
 s.addNotes("T2 minus T3 is the number the whole study was built to measure, and it is nothing everywhere.");
 
 /* 12 ------------------------------------------------- the day-ahead turn */
@@ -309,7 +368,7 @@ s.addText("A day ahead, nothing is bigger than the noise", { placeholder: "title
 s.addImage({ path: path.join(FIG, "stage_c_gaps.png"), x: 2.6, y: 1.45, w: 6.3, h: 4.75 });
 s.addText(points([
   "All forty ranges include zero.",
-  "Both models, all four spike sizes.",
+  "Both models, every way of drawing the spike line.",
   `The cost of the sixty-day wait comes out as ${ivl(cRefC("lr", "T2p-T3p"))}.`,
 ]), Object.assign({ x: 9.2, y: 2.2, w: 3.5, h: 2.8 }, BODY, { fontSize: 16, paraSpaceAfter: 14 }));
 note(s, "Taken at face value, the secret bidding record is worth nothing a day out. We do not think it should be taken at face value.", 6.35);
@@ -375,7 +434,7 @@ s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Closing" });
 s.addText("What we would not claim", { placeholder: "title" });
 s.addText(points([
   "The thirty-minute answer depends on which model you use, and the model we picked in advance disagrees with the other one.",
-  "Only 150 spikes to learn from. One grid, one thing predicted, eighteen months.",
+  `Only ${REF.n_positive} spikes in the test year to be judged on. One grid, one thing predicted, eighteen months.`,
   "We cannot separate the 2025 rule change from a year of new batteries and solar farms being built.",
   "We added the secret data up across the whole market, so we tested whether the market as a whole is predictable, not whether any one company bids consistently.",
 ]), Object.assign({ x: 0.9, y: 1.7, w: 11.6, h: 3.8 }, BODY, { fontSize: 17, paraSpaceAfter: 14 }));

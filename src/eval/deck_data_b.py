@@ -63,9 +63,26 @@ def main() -> int:
     dt = res[res.model == "decision_tree"]
     imp = checks.get("permutation_importance_T2", {})
 
+    # Every threshold we ran, with the dollar level it works out to on each side of
+    # ERCOT's January 2025 rule change and how many spikes it finds in the test year.
+    # The talk has to be able to say what a spike IS, in dollars, without anyone
+    # typing a number by hand.
+    grid = res[res.h == h].drop_duplicates("tau_spec")
+    thresholds = [
+        {"spec": r["tau_spec"],
+         "pre": float(r["tau_pre"]), "post": float(r["tau_post"]),
+         "n_positive": int(r["n_positive"])}
+        for _, r in grid.iterrows()
+    ]
+
     out = {
         "window": {"start": str(cfg["data"]["start"]), "end": str(cfg["data"]["end"])},
         "splits": {k: [str(x) for x in v] for k, v in cfg["splits"].items()},
+        "thresholds": thresholds,
+        "grid": {"n_taus": int(res["tau_spec"].nunique()),
+                 "n_horizons": int(res["h"].nunique()),
+                 "horizons_minutes": sorted(int(x) * 5 for x in res["h"].unique()),
+                 "n_cells": int(res["tau_spec"].nunique() * res["h"].nunique())},
         "reference": {"tau_spec": tau, "h": h, "h_minutes": h * 5,
                       "tau_pre": float(ref.tau_pre.iloc[0]), "tau_post": float(ref.tau_post.iloc[0]),
                       "base_rate": base_rate, "n_positive": n_pos, "n_test": n_test,
