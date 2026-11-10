@@ -246,13 +246,19 @@ note(s, "Taken at face value, the secret bidding record is worth nothing a day o
 /* 11 */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Talk" });
 s.addText("What we found", { placeholder: "title" });
-s.addText(points([
-  "Thirty minutes ahead, the secret data really does help. The sixty-day-old copy helps just as much, so the delay costs nothing we could measure.",
-  `A day ahead, at ${C.deadline_hour} in the morning when a trader actually has to commit, every single comparison straddles zero.`,
-]), Object.assign({ x: 0.9, y: 1.75, w: 11.6, h: 2.6 }, BODY, { paraSpaceAfter: 20 }));
-claim(s, "At the hour it would matter, we found no usable information behind the sixty-day wait.", 4.7);
-note(s, "What we would hold back on: the thirty-minute answer depends on which model you use, and our 150 spike moments are really only 28 separate episodes on 26 days.", 5.6);
-note(s, "Thank you. Questions?", 6.35);
+s.addTable([
+  [{ text: "Thirty minutes\nahead", options: { bold: true } },
+   "The secret data helps, and the sixty-day-old copy helps just as much. The delay costs nothing we could measure."],
+  [{ text: `A day ahead, at\n${C.deadline_hour} in the morning`, options: { bold: true } },
+   "Every single comparison straddles zero."],
+], Object.assign({ x: 0.9, y: 1.7, w: 11.6, colW: [3.0, 8.6], rowH: 1.15 }, TBL,
+  { fontSize: 17 }));
+s.addText("At the hour it would matter, we found no usable information behind the sixty-day wait.",
+  { x: 0.9, y: 4.35, w: 11.6, h: 0.7, fontSize: 23, bold: true, color: BLACK, isTextBox: true });
+note(s, "We would hold back on two things: at thirty minutes the two models disagree, and our 150 spike moments are really only 28 separate episodes on 26 days.", 5.35);
+s.addText("Thank you. Questions?",
+  { x: 0.9, y: 6.2, w: 11.6, h: 0.5, fontSize: 18, color: GRAY, align: "center",
+    isTextBox: true });
 s.addNotes("End here. If someone asks whether that means the secret data is worthless, go to the Backup slides: it is not inert, it is misleading, and we can show why.");
 
 /* ========================= BACKUP ======================================== */
