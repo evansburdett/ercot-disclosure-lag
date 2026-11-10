@@ -141,12 +141,12 @@ s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The question" });
 s.addText("What ERCOT keeps secret", { placeholder: "title" });
 s.addText(points([
   "Texas runs its own power grid. ERCOT is the company in charge of it.",
-  "Every five minutes, each power plant tells ERCOT how much power it will sell, and at what price.",
-  "ERCOT picks the cheapest mix that keeps the lights on.",
-  "Those offers stay secret for sixty days. Then ERCOT publishes every one of them.",
+  "Every five minutes, each power plant tells ERCOT how much power it will sell, and at what price it is willing to sell it.",
+  "ERCOT picks the cheapest mix of generation that meets the grid's demand.",
+  "After keeping the generators' offers secret for 60 days, ERCOT will publish all of them.",
 ]), Object.assign({ x: 0.9, y: 1.65, w: 11.6, h: 3.2 }, BODY, { paraSpaceAfter: 13 }));
 claim(s, "If you could see the secret offers, could you predict a price spike better?", 5.15);
-claim(s, "And is the sixty-day-old version still any use?", 5.75);
+claim(s, "And is the 60-day-old version still relevant?", 5.75);
 s.addNotes("Nobody in the room knows power markets. Keep this plain and slow.");
 
 /* 3 ------------------------------------------------------ what we predict */
@@ -156,15 +156,14 @@ s.addText("When spare power runs low, ERCOT adds extra dollars onto the price of
   { x: 0.9, y: 1.6, w: 11.6, h: 0.5, fontSize: 21, bold: true, color: BLACK, isTextBox: true });
 s.addText(points([
   "We call that extra charge the shortage price. The less spare power there is, the higher it goes.",
-  `Our question: will the shortage price jump above a set level ${REF.h_minutes} minutes from now?`,
-  `Big jumps are rare. About one moment in ${REF.one_in}: ${REF.n_positive} out of ${REF.n_test.toLocaleString()} in the year we tested on.`,
+  `We are trying to figure out if the shortage price jumps above a set level ${REF.h_minutes} minutes from now.`,
+  `Big jumps are rare. About 1 in ${REF.one_in} intervals. There are ${REF.n_positive} out of ${REF.n_test.toLocaleString()} jump intervals in the year we tested on. These are called spikes.`,
 ]), Object.assign({ x: 0.9, y: 2.4, w: 11.6, h: 3.2 }, BODY));
-note(s, "We call one of those jumps a spike. Everything from here on is about catching spikes.", 5.85);
 
 /* 4 ------------------------------------------------- what counts as a spike */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The question" });
 s.addText("What counts as a spike", { placeholder: "title" });
-s.addText("A spike is the shortage price going above a set dollar figure. We tried four of them.",
+s.addText("A spike is the shortage price going above a set threshold. We tested 4 thresholds.",
   { x: 0.9, y: 1.52, w: 11.6, h: 0.5, fontSize: 19, bold: true, color: BLACK, isTextBox: true });
 const TAU_NAME = {
   regime_q90: "Worst 10% of shortage moments",
@@ -172,7 +171,7 @@ const TAU_NAME = {
   fixed_1: "A flat $1",
   fixed_10: "A flat $10",
 };
-const rows4 = [[head("Where we drew the line"), head("Before the\n2025 rule change"),
+const rows4 = [[head("Threshold"), head("Before the\n2025 rule change"),
                 head("After it"), head("Spikes found in\nthe test year")]];
 B.thresholds.forEach((t) => rows4.push([
   TAU_NAME[t.spec] || t.spec,
@@ -180,7 +179,7 @@ B.thresholds.forEach((t) => rows4.push([
 ]));
 s.addTable(rows4, Object.assign({ x: 0.9, y: 2.25, w: 11.6, colW: [5.2, 2.4, 1.8, 2.2],
   rowH: 0.55 }, TBL));
-claim(s, "We use the top line: the worst 10% of shortage moments. That is 150 spikes to find.", 5.15);
+claim(s, `We decided to use the top line "Worst 10% of shortage moments", which gives us ${REF.n_positive} spikes to analyze.`, 5.15);
 note(s, "The other three lines are there to check, later, that the answer does not depend on where we drew it.", 5.8);
 note(s, "Two columns because ERCOT changed its shortage pricing in January 2025.", 6.35);
 s.addNotes("The four distances are " + B.grid.horizons_minutes.join(", ") + " minutes ahead. If anyone asks where $2.97 comes from: it is the 90th percentile of the shortage price over the moments when there was one at all, measured separately on each side of the rule change.");
@@ -188,16 +187,16 @@ s.addNotes("The four distances are " + B.grid.horizons_minutes.join(", ") + " mi
 /* 4 ------------------------------------------------- how a forecast scores */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The question" });
 s.addText("How we score a forecast", { placeholder: "title" });
-s.addText("We rank every moment from most likely to spike to least, then ask how many real spikes landed near the top.",
+s.addText("We rank every interval from most likely to spike to least, then ask how many real spikes landed near the top.",
   { x: 0.9, y: 1.55, w: 11.6, h: 0.6, fontSize: 19, bold: true, color: BLACK, isTextBox: true });
 s.addTable([
   [head("Score"), head("What that would mean")],
-  [head("1.00"), "Perfect. Every spike ranked above every calm moment."],
-  [head(REF.base_rate.toFixed(4)), "What you get by guessing at random."],
-  [head(AP_LAZY.toFixed(2)), 'The lazy guess: "it stays how it is right now."'],
+  [head("1.00"), "We correctly predict that every spike ranks above every other interval."],
+  [head(REF.base_rate.toFixed(4)), "What we get by guessing at random."],
+  [head(AP_LAZY.toFixed(2)), "We guess that the interval would stay how it currently is."],
   [head(AP_T2.toFixed(2)), "The best score anything in this study reached."],
 ], Object.assign({ x: 1.5, y: 2.45, w: 10.4, colW: [1.9, 8.5], rowH: 0.56 }, TBL));
-note(s, "Its proper name is average precision, also written PR-AUC: the area under the precision-recall curve.", 5.4);
+note(s, "The proper name for this scoring technique is average precision, also written PR-AUC: the area under the precision-recall curve.", 5.4);
 note(s, 'Why not accuracy? A model that answers "no spike, ever" is right 99.8% of the time and is useless.', 5.95);
 s.addNotes(
   "Spend time here. If they do not get this slide, no later number means anything.\n\n" +
