@@ -1,0 +1,42 @@
+{
+  "tau_spec": "regime_q90",
+  "tau_label": "per-regime 90th pct of nonzero (pre $2.97, post $0.51)",
+  "label_mismatches": 0,
+  "ratio_nans": 0,
+  "n_test": 96428,
+  "n_pos_test": 150,
+  "rungs": [
+    {
+      "what": "depth-1 stump, canary alone",
+      "n_features": 1,
+      "ap": 1.0
+    },
+    {
+      "what": "logistic_regression, canary alone",
+      "n_features": 1,
+      "ap": 1.0
+    },
+    {
+      "what": "random_forest, canary alone",
+      "n_features": 1,
+      "ap": 1.0
+    },
+    {
+      "what": "logistic_regression, canary among T2' features",
+      "n_features": 114,
+      "ap": 0.840827640978083,
+      "best_params": {
+        "clf__C": 0.1
+      }
+    },
+    {
+      "what": "random_forest, canary among T2' features",
+      "n_features": 114,
+      "ap": 0.8565943368995883,
+      "best_params": {
+        "clf__max_depth": 6,
+        "clf__min_samples_leaf": 20
+      }
+    }
+  ]
+}

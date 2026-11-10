@@ -1,0 +1,285 @@
+{
+  "reference": {
+    "tau_spec": "regime_q90",
+    "tau_label": "per-regime 90th pct of nonzero (pre $2.97, post $0.51)",
+    "n_test": 96428,
+    "n_pos": 150
+  },
+  "by_model": {
+    "logistic_regression": {
+      "model": "logistic_regression",
+      "prefix": "t2p_dam_",
+      "baseline_ap": 0.03236242443907036,
+      "n_features_permuted": 43,
+      "summed_positive_drop": 0.10991932709070845,
+      "best_params": {
+        "clf__C": 0.01
+      },
+      "top": [
+        {
+          "feature": "t2p_dam_n_offering",
+          "drop_in_ap": 0.013482631487254298,
+          "std": 0.0011481202709969773
+        },
+        {
+          "feature": "t2p_dam_dam_offer_mw_le_0",
+          "drop_in_ap": 0.009668456808380906,
+          "std": 0.0007420970392684935
+        },
+        {
+          "feature": "t2p_dam_dam_awarded_scle90",
+          "drop_in_ap": 0.007468695282325438,
+          "std": 0.00021865220465039755
+        },
+        {
+          "feature": "t2p_dam_dam_awarded_pwrstr",
+          "drop_in_ap": 0.007305195030162,
+          "std": 0.0005947001785636918
+        },
+        {
+          "feature": "t2p_dam_dam_awarded_gsreh",
+          "drop_in_ap": 0.006340217785690055,
+          "std": 0.00045834938786353175
+        },
+        {
+          "feature": "t2p_dam_dam_as_regup",
+          "drop_in_ap": 0.005746291047284887,
+          "std": 0.0004175773362772193
+        },
+        {
+          "feature": "t2p_dam_dam_hsl_scle90",
+          "drop_in_ap": 0.005482730448893249,
+          "std": 0.0006256194610651716
+        },
+        {
+          "feature": "t2p_dam_dam_offer_mw_le_100",
+          "drop_in_ap": 0.005099213751982771,
+          "std": 0.0007337867971670708
+        },
+        {
+          "feature": "t2p_dam_dam_offer_mw_le_500",
+          "drop_in_ap": 0.004559357064084972,
+          "std": 0.0007266993483401512
+        },
+        {
+          "feature": "t2p_dam_dam_offer_mw_le_250",
+          "drop_in_ap": 0.004385929193722084,
+          "std": 0.000594832909188306
+        },
+        {
+          "feature": "t2p_dam_dam_hsl_offered",
+          "drop_in_ap": 0.004003319868134879,
+          "std": 0.0004989357314902994
+        },
+        {
+          "feature": "t2p_dam_dam_unawarded_mw",
+          "drop_in_ap": 0.003952108995068185,
+          "std": 0.0008898982565437013
+        },
+        {
+          "feature": "t2p_dam_dam_offer_mw_le_2000",
+          "drop_in_ap": 0.003620576499033832,
+          "std": 0.00031902404274546033
+        },
+        {
+          "feature": "t2p_dam_dam_offer_mw_le_4000",
+          "drop_in_ap": 0.0033915060869398593,
+          "std": 0.0005654249938921066
+        },
+        {
+          "feature": "t2p_dam_dam_offer_mw_le_50",
+          "drop_in_ap": 0.003386503375479661,
+          "std": 0.000711978438488267
+        },
+        {
+          "feature": "t2p_dam_dam_offer_mw_le_1000",
+          "drop_in_ap": 0.003040050776791911,
+          "std": 0.0007268317969337299
+        },
+        {
+          "feature": "t2p_dam_dam_sum_hsl",
+          "drop_in_ap": 0.0026751050360312918,
+          "std": 0.00030270616446471195
+        },
+        {
+          "feature": "t2p_dam_dam_frac_fleet_offering",
+          "drop_in_ap": 0.002519267305408971,
+          "std": 0.00018870608237886826
+        },
+        {
+          "feature": "t2p_dam_dam_awarded_pvgr",
+          "drop_in_ap": 0.0024424926843428533,
+          "std": 0.001972181633146365
+        },
+        {
+          "feature": "t2p_dam_dam_sum_awarded",
+          "drop_in_ap": 0.0020299769669744282,
+          "std": 0.0004181958251114508
+        },
+        {
+          "feature": "t2p_dam_dam_as_rrs",
+          "drop_in_ap": 0.0019072060611904965,
+          "std": 0.0021055211015602437
+        },
+        {
+          "feature": "t2p_dam_dam_offer_mw_gt_1000",
+          "drop_in_ap": 0.0013913034939067536,
+          "std": 0.0005049020366147701
+        },
+        {
+          "feature": "t2p_dam_dam_awarded_ccgt90",
+          "drop_in_ap": 0.0012578323511308795,
+          "std": 0.000500211223226625
+        },
+        {
+          "feature": "t2p_dam_dam_hsl_pvgr",
+          "drop_in_ap": 0.0011416293480507225,
+          "std": 0.0017847700649206528
+        },
+        {
+          "feature": "t2p_dam_dam_awarded_wind",
+          "drop_in_ap": 0.0009043954182048487,
+          "std": 0.0002758623770731028
+        }
+      ]
+    },
+    "random_forest": {
+      "model": "random_forest",
+      "prefix": "t2p_dam_",
+      "baseline_ap": 0.04595431515330984,
+      "n_features_permuted": 43,
+      "summed_positive_drop": 0.06075212085176994,
+      "best_params": {
+        "clf__max_depth": 12,
+        "clf__min_samples_leaf": 5
+      },
+      "top": [
+        {
+          "feature": "t2p_dam_dam_awarded_pwrstr",
+          "drop_in_ap": 0.008071682285411318,
+          "std": 0.0027227892897707102
+        },
+        {
+          "feature": "t2p_dam_dam_hsl_pvgr",
+          "drop_in_ap": 0.006348182062152906,
+          "std": 0.0017070029686302726
+        },
+        {
+          "feature": "t2p_dam_dam_awarded_scle90",
+          "drop_in_ap": 0.004738975538877333,
+          "std": 0.002123378679282556
+        },
+        {
+          "feature": "t2p_dam_dam_offer_mw_le_0",
+          "drop_in_ap": 0.004227612492336973,
+          "std": 0.00047816542147927635
+        },
+        {
+          "feature": "t2p_dam_dam_sum_startup_cold",
+          "drop_in_ap": 0.0032157697325630326,
+          "std": 0.001213019101375733
+        },
+        {
+          "feature": "t2p_dam_dam_awarded_gsreh",
+          "drop_in_ap": 0.0029755484783645786,
+          "std": 0.0002985107159655912
+        },
+        {
+          "feature": "t2p_dam_dam_offer_mw_le_4000",
+          "drop_in_ap": 0.002919626479062111,
+          "std": 0.0006656369727577967
+        },
+        {
+          "feature": "t2p_dam_dam_sum_awarded",
+          "drop_in_ap": 0.0027144799728898773,
+          "std": 0.00022224136815527049
+        },
+        {
+          "feature": "t2p_dam_dam_as_regdown",
+          "drop_in_ap": 0.0024011413301135128,
+          "std": 0.0006571513776876741
+        },
+        {
+          "feature": "t2p_dam_dam_awarded_pvgr",
+          "drop_in_ap": 0.002346201063914617,
+          "std": 0.0009741018544068855
+        },
+        {
+          "feature": "t2p_dam_dam_as_regup",
+          "drop_in_ap": 0.0021205208981198613,
+          "std": 0.0004930915158312749
+        },
+        {
+          "feature": "t2p_dam_dam_as_nonspin",
+          "drop_in_ap": 0.002054171494825406,
+          "std": 0.0005885428552464745
+        },
+        {
+          "feature": "t2p_dam_dam_hsl_ccgt90",
+          "drop_in_ap": 0.0016779662295823103,
+          "std": 0.00035511663000802426
+        },
+        {
+          "feature": "t2p_dam_dam_offer_mw_le_1000",
+          "drop_in_ap": 0.0015298889995101483,
+          "std": 0.0005144124578679351
+        },
+        {
+          "feature": "t2p_dam_n_offering",
+          "drop_in_ap": 0.0015072396895350934,
+          "std": 0.0011279496377349526
+        },
+        {
+          "feature": "t2p_dam_dam_awarded_wind",
+          "drop_in_ap": 0.001253446319802723,
+          "std": 0.0011913716277070796
+        },
+        {
+          "feature": "t2p_dam_dam_hsl_scgt90",
+          "drop_in_ap": 0.0012242431373819251,
+          "std": 0.0006303544709738802
+        },
+        {
+          "feature": "t2p_dam_dam_hsl_wind",
+          "drop_in_ap": 0.001207799582256358,
+          "std": 0.0012735826595124515
+        },
+        {
+          "feature": "t2p_dam_dam_hsl_ccle90",
+          "drop_in_ap": 0.0011868828107818724,
+          "std": 0.0007109600036808198
+        },
+        {
+          "feature": "t2p_dam_dam_offer_mw_gt_1000",
+          "drop_in_ap": 0.0009856284408608488,
+          "std": 0.0010796735165590756
+        },
+        {
+          "feature": "t2p_dam_dam_as_rrs",
+          "drop_in_ap": 0.000957372071458086,
+          "std": 0.00023768686198511325
+        },
+        {
+          "feature": "t2p_dam_dam_offer_mw_gt_100",
+          "drop_in_ap": 0.0009181325640137114,
+          "std": 0.000872056738505222
+        },
+        {
+          "feature": "t2p_dam_dam_hsl_offered",
+          "drop_in_ap": 0.0007168694567793954,
+          "std": 0.00010626054527247979
+        },
+        {
+          "feature": "t2p_dam_dam_awarded_ccle90",
+          "drop_in_ap": 0.0006046382384587116,
+          "std": 0.0001293083642831837
+        },
+        {
+          "feature": "t2p_dam_dam_frac_fleet_offering",
+          "drop_in_ap": 0.0005407435456190657,
+          "std": 0.00030159323148460775
+        }
+      ]
+    }
+  }
+}
