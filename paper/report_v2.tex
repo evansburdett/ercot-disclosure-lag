@@ -45,9 +45,25 @@ reference cell. But the sixty-day-old version of that same data does just as wel
 minus T3 gap is indistinguishable from zero in every cell. So the delay seems to cost
 very little. Two other results qualify this. The advantage over public data that already
 includes reserve levels is not stable across the grid, and a simple persistence baseline
-is much harder to beat than the price-spike literature suggests. Along the way we also
-measured ERCOT's own data retention and found that the confidential archive is deeper and
-easier to obtain than the public series it has to be compared against.
+is much harder to beat than the price-spike literature suggests. We then ran the whole ablation again at the horizon where a
+market participant actually commits money, the day-ahead bid deadline, changing only the
+information set. There every interval includes zero. Three further measurements say that
+is a limit of the estimator rather than an absence of information: in sample the tiers
+separate cleanly, 0.31 to 0.50 to 0.71; a feature that determines the label by
+construction is recovered exactly on its own but only at 0.86 once it sits among 113
+others; and scrambling the confidential data in time roughly doubles out-of-sample
+performance, so the hidden block is not inert but actively misleading. To find out why,
+we asked a better-powered question on all 13,463 operating hours rather than the 150
+spike intervals: can a public observer reconstruct how generators bid? Within a stable
+regime the coarse shape of the market largely can be, 0.86 to 0.93 for the aggregates,
+while the fine structure cannot. Across ERCOT's January 2025 rule change, 18 of 41
+confidential features fall to negative $R^2$. The two halves of the hidden data fail for
+opposite reasons: what is inferable is redundant, and what is not inferable does not
+persist. On that reading the sixty-day lag is not the binding constraint, because the
+behaviour the disclosure encodes drifts faster than the disclosure window closes. Along
+the way we also measured ERCOT's own data retention and found that the confidential
+archive is deeper and easier to obtain than the public series it has to be compared
+against.
 \end{abstract}
 
 \section{Introduction}
@@ -96,6 +112,18 @@ regularized linear model instead of the biggest model we could fit.
   \item Evidence that a persistence baseline is much stronger at this horizon than the
         spike-forecasting framing suggests, and that how strong it is varies a lot by
         month. This is a warning for other work of this kind.
+  \item The same ablation repeated at the day-ahead bid deadline, which is where a
+        participant commits money, changing only the information set and leaving the
+        target alone so the two studies stay comparable.
+  \item A dilution ladder that measures what our own apparatus can recover. A feature
+        that determines the label by construction is recovered exactly on its own and
+        only at 0.86 among 113 others, which puts a floor under how a null tier gap can
+        honestly be read.
+  \item A separate, better-powered test of whether the confidential bidding record is
+        reconstructable from public forecasts, run on 13,463 operating hours rather than
+        150 spike intervals. It splits the hidden data into a redundant part and a
+        non-stationary part, which is our account of why the day-ahead ablation finds
+        nothing.
 \end{itemize}
 
 We assume no background in power markets and define the domain terms as they come up.
@@ -104,12 +132,13 @@ We assume no background in power markets and define the domain terms as they com
 
 \paragraph{Information disclosure and bidding behaviour.}
 The closest work to ours is \citet{brown2025disclosure}, who ask what information firms
-actually use when they form bids in a wholesale electricity market. Using Alberta data
-and machine-learning methods, they find that aggregate market-level variables are
-important predictors of bidding behaviour, while detailed firm-specific information does
-not improve prediction much. They conclude that firm-specific disclosure, which has
-attracted concern as a possible coordination device, may not be needed for efficient
-outcomes. Our target is different, since we predict a market outcome rather than firms'
+actually use when they form bids in a wholesale electricity market. Using Alberta data, they find that firm-specific real-time
+information such as unit-level capacity or generation does not appear to be a major
+driver of bidding decisions, and on that basis they suggest policymakers give
+disaggregated disclosure a lower priority. We state their finding in the terms their
+abstract uses rather than paraphrasing it further, because we could not obtain the full
+text through our library access and we are unwilling to attribute a sharper claim than we
+have read. Our target is different, since we predict a market outcome rather than firms'
 bids, but the shape of their result matters for ours and we come back to it in
 Section~\ref{sec:conclusion}.
 
@@ -637,6 +666,165 @@ confidential data contributes is spread thinly across many features rather than
 concentrated in one revealing quantity, which fits the modest and model-dependent gaps
 above.
 
+\subsection{Day-ahead results}
+\label{sec:results_c}
+
+Every one of the forty intervals includes zero. Both gap models, all four thresholds,
+all five preregistered gaps. Figure~\ref{fig:stage_c_gaps} shows the three headline
+gaps; the remaining two behave the same way.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.95\textwidth]{stage_c_gaps.png}
+\caption{Day-ahead tier gaps. Nothing clears zero in either direction.}
+\label{fig:stage_c_gaps}
+\end{figure}
+
+At the reference threshold, under logistic regression, $\mathrm{T2}'-\mathrm{T0}'$ is
+$[-0.055, +0.108]$, $\mathrm{T3}'-\mathrm{T0}'$ is $[-0.054, +0.034]$, and
+$\mathrm{T2}'-\mathrm{T3}'$ is $[-0.032, +0.102]$. The random forest intervals are wider
+and sit further left, which is the same model behaviour as in the thirty-minute study.
+Taken at face value this says the confidential bidding record does not help a day-ahead
+scarcity forecast, and that the sixty-day delay on it costs nothing. We do not think the
+first half of that sentence should be taken at face value, and the next subsection
+explains why.
+
+\paragraph{Persistence stops being the thing to beat.}
+At thirty minutes the trivial rule of reading off the current adder reaches average
+precision 0.58 and is hard to beat. At a day-ahead horizon the same rule, using the
+adder as it stood at the bid deadline, collapses to the base rate exactly: 0.0016
+against a base rate of 0.0016 at the reference threshold, and the same at the other
+three. Yesterday morning's adder says nothing whatever about tomorrow. Every fitted
+model beats it at every threshold, which is the one respect in which the day-ahead
+problem is easier than the short-horizon one.
+
+The best fitted model is the random forest on T0$'$, at 0.166, or 107 times the base
+rate. It is worth being clear that this is not persistence in disguise, since
+persistence has no skill here at all. Day-ahead load, wind and solar forecasts plus the
+calendar genuinely do carry scarcity signal.
+
+\subsection{Why the day-ahead null is not evidence of absence}
+\label{sec:not_absence}
+
+Three measurements say the information is present and the estimator cannot keep hold of
+it. We report them together because any one of them alone would be easy to dismiss.
+
+\paragraph{In sample, the tiers separate cleanly.}
+Holding model capacity fixed at weak regularization so that the comparison isolates
+information rather than penalty, in-sample average precision rises T0$'$ 0.307, T1$'$
+0.497, T2$'$ 0.713. The confidential block adds more in sample than the entire public
+operational tier does. Whatever is wrong with the out-of-sample result, it is not that
+the bidding record fails to separate scarcity hours from ordinary ones.
+
+\paragraph{A perfect feature only survives at 0.86 once it is buried.}
+The leak canary injects the ratio of the adder to its threshold as a feature, when the
+label is by construction that ratio exceeding one. There are no label mismatches and no
+missing values, so a sound pipeline must score near 1.0. Measured at four
+dimensionalities:
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lcc}
+\toprule
+What is fitted & Features & Average precision \\
+\midrule
+Depth-1 decision stump, canary alone & 1 & 1.000 \\
+Tuned logistic regression, canary alone & 1 & 1.000 \\
+Tuned random forest, canary alone & 1 & 1.000 \\
+Tuned logistic regression, canary among the T2$'$ features & 114 & 0.841 \\
+Tuned random forest, canary among the T2$'$ features & 114 & 0.857 \\
+\bottomrule
+\end{tabular}
+\caption{The canary dilution ladder. The pipeline recovers a perfect feature exactly
+when it is alone and loses about a seventh of it once it sits among 113 others.}
+\label{tab:canary}
+\end{table}
+
+So at this width and this number of positive intervals, roughly fourteen percent of even
+a \emph{perfect} signal is lost to dilution. A tier gap of zero cannot be read as an
+absence of information when the apparatus demonstrably cannot fully recover information
+we put there ourselves.
+
+\paragraph{Destroying the confidential data improves the forecast.}
+The shuffle control refits T2$'$ with the confidential block permuted in time, which
+preserves each feature's distribution and destroys its alignment. It scores 0.072, and
+the unshuffled T2$'$ scores 0.032. Scrambling the bidding record roughly doubled
+out-of-sample performance, and 0.072 is close to T1$'$'s 0.076, which is where a model
+that had learned nothing from the confidential block would sit.
+
+That is the key observation. The confidential block is not inert. It is actively
+misleading: it carries structure that holds in the training window and reverses in the
+test window, and a model that learns that structure is worse off than one that cannot.
+
+\paragraph{The model does lean on it.}
+Permutation importance confirms the model is using these features rather than ignoring
+them. Against a baseline of 0.032, shuffling the count of resources submitting an offer
+alone costs 0.014, and the summed positive drop across all 43 confidential features is
+0.110. The model is heavily dependent on a block that is hurting it.
+
+\subsection{Is the bidding record reconstructable from public data?}
+\label{sec:bidding}
+
+The tier ablation is carried by 150 positive intervals, so a null there is weak evidence
+about the bidding record itself. The question underneath is better posed and far better
+powered: do generators bid similarly under similar conditions? If they do, the hidden
+record is substantially reconstructable from public information, and being shown it adds
+little. We fit public day-ahead forecasts to each confidential feature across all 13,463
+operating hours in the window, which is ninety times the evidence the spike study has.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.86\textwidth]{bidding_structure.png}
+\caption{Out-of-sample $R^2$ predicting each confidential feature from public forecasts.
+Two targets that public forecasts reproduce by definition are excluded.}
+\label{fig:bidding}
+\end{figure}
+
+Within the later regime the coarse structure of the day-ahead market is largely
+inferable: total capability in the market reaches 0.93, capacity offered but not awarded
+0.90, and total capacity awarded 0.86. Eighteen of 41 features clear 0.5. The fine
+structure is not: the individual rungs of the supply stack sit between 0.44 and 0.57,
+and the resource-type detail is worse.
+
+Across the January 2025 change the picture collapses. The median falls from 0.26 to
+0.11, and 18 of 41 features go to negative $R^2$, meaning a model fitted before the
+change predicts them worse than simply using their average. The composition features are
+the worst affected: the number of resources in the market falls to $-5.4$ and the number
+of participating trading entities to $-4.4$.
+
+One feature ties this back to the forecasting result. The count of resources submitting
+an offer is reconstructable at 0.54 within the regime and $-0.95$ across it, and it is
+also the single confidential feature the day-ahead model leans on most, accounting for
+0.014 of its 0.032 average precision. The model's most-used hidden variable is one whose
+relationship to public conditions inverts across the break.
+
+\paragraph{What this decomposes into.}
+The two halves of the confidential block fail for opposite reasons, and that is the
+substantive finding of the day-ahead study.
+
+\begin{itemize}
+  \item What a public observer can infer is \textbf{redundant}. Being shown the
+        aggregate shape of the day-ahead market adds little when public net-load
+        forecasts already imply it.
+  \item What cannot be inferred is \textbf{non-stationary}. It is genuinely private
+        information, and it does not persist in a form that can be learned in one year
+        and used in the next.
+\end{itemize}
+
+So the sixty-day lag is not the binding constraint on this kind of analysis. The
+behaviour the disclosure encodes drifts faster than the disclosure window closes, and it
+would drift whether the delay were sixty days or six.
+
+\paragraph{One comparison we did not preregister.}
+The point estimates suggested that the public operational tier, not the confidential
+one, was where the day-ahead value sat, so we computed $\mathrm{T1}'-\mathrm{T0}'$ after
+the fact. Under logistic regression T1$'$ beats T0$'$ at all four thresholds, but only
+one of the eight intervals clears zero, at the fixed one dollar threshold,
+$[+0.004, +0.150]$. One in eight clearing at the 95\% level is about what chance
+produces. We report it as an exploratory observation with no weight on it, flagged in
+the results file as not preregistered, because choosing a comparison after seeing the
+estimates is exactly what preregistration exists to prevent.
+
 \section{Conclusion}
 \label{sec:conclusion}
 
@@ -660,6 +848,12 @@ longer, a consistent picture appears:
   \item $\mathrm{T2}-\mathrm{T3}$ clears zero in no cell, in either direction.
 \end{itemize}
 
+At the day-ahead bid deadline, none of the forty intervals clears zero, under either gap
+model, at any threshold. On its own that would read as the confidential bidding record
+being worthless more than a few hours out. Section~\ref{sec:not_absence} argues it
+should not be read that way, and Section~\ref{sec:bidding} offers a different account of
+what is going on.
+
 \subsection{The headline, and a correction to our own pilot}
 
 Put together these say something specific. The hidden data is worth something, and
@@ -675,6 +869,24 @@ wrong about its own window. It was underpowered, with 41 positive intervals agai
 here, and the apparent asymmetry between T2 and T3 did not survive. We write the change
 down because a preregistered study whose conclusion moves should say so.
 
+\paragraph{The day-ahead study changes what we think the obstacle is.}
+The information is present. In sample the tiers separate 0.31, 0.50, 0.71, so the bidding
+record distinguishes scarcity hours from ordinary ones perfectly well. It does not
+survive the journey out of sample, and the shuffle control shows the failure is not
+neutral: a model fitted on the scrambled confidential block scores 0.072 against 0.032
+for the real one. The hidden data is worse than useless to a forecaster who trusts it.
+
+Asking why, on ninety times the evidence the spike study has, splits the confidential
+block cleanly in two. What a public observer can already infer from day-ahead forecasts
+is redundant, and that covers the coarse structure of the market, where total capability,
+total awarded and unawarded capacity reach 0.86 to 0.93. What cannot be inferred is
+genuinely private but does not persist: across the January 2025 change, 18 of 41 features
+fall to negative $R^2$.
+
+If that is right then the sixty-day delay is not the binding constraint on this kind of
+analysis, and arguing about its length is arguing about the wrong variable. The behaviour
+the disclosure encodes drifts faster than the disclosure window closes.
+
 \subsection{What this implies about the disclosure policy}
 
 The policy question behind the study is whether ERCOT's sixty-day delay withholds
@@ -683,14 +895,24 @@ What the confidential data offers a short-horizon scarcity forecaster is still a
 when it finally arrives, so a participant working from the public archive is not at much
 of a disadvantage against a hypothetical participant who sees the data instantly.
 
-That is close to what \citet{brown2025disclosure} find in Alberta, where aggregate
-market-level variables predict bidding behaviour well and detailed firm-specific
-information adds little, leading them to conclude that firm-specific disclosure may not
-be needed for efficient outcomes. Our $\mathrm{T2}-\mathrm{T1}$ result points the same
-way from a different direction. Once the public operational tier already has reserve
-levels and online capability in it, the unit-level confidential detail adds little that
-is stable. Two studies in different markets with different targets, and the same shape of
+That is close to what \citet{brown2025disclosure} report for Alberta, where
+firm-specific real-time data such as unit-level capacity or generation does not appear to
+be a major driver of bidding decisions, leading them to suggest that policymakers give
+disaggregated disclosure a lower priority. Our $\mathrm{T2}-\mathrm{T1}$ result points
+the same way from a different direction. Once the public operational tier already has
+reserve levels and online capability in it, the unit-level confidential detail adds
+little that is stable. Two studies, different markets, different targets, same shape of
 answer.
+
+Our day-ahead result sharpens the policy reading rather than repeating it. The usual
+framing treats disclosure delay as a dial: the shorter the lag, the more value reaches
+the market. What we measure suggests the dial has little to turn. The part of the hidden
+record that a forecaster would want is either already implied by public forecasts or does
+not hold its shape long enough to be learned from, and neither of those is fixed by
+publishing sooner. A regulator choosing between a sixty-day lag and a six-day lag is, on
+this evidence, choosing between two things that make little difference to predictive
+value. That is not an argument for either, since the case for disclosure rests on more
+than forecasting.
 
 The caution cuts both ways. These results are about \emph{predictive} value at a
 thirty-minute horizon, not about the behavioural effects that motivate most disclosure
@@ -719,6 +941,24 @@ policy. Disclosure rules exist partly to deter coordination
         average precision near 0.41 at a base rate of 0.0015. That is 267 times the
         no-skill rate, but it is not a solved forecasting problem, and at five and
         fifteen minutes ahead no model we fitted beats reading off the current adder.
+  \item T2$'$ is a weaker counterfactual than T2, and the market causes this rather than
+        our design. Day $D$'s own offer curves do not exist at the bid deadline, so even
+        instant disclosure could not put them in a bidder's hands. The strongest arm the
+        day-ahead study can build uses day $D-1$'s bidding record.
+  \item The across-regime comparison in Section~\ref{sec:bidding} conflates three
+        things we cannot separate with this design: ERCOT's January 2025 ORDC change, a
+        year of battery and solar buildout, and ordinary drift. The collapse is real, but
+        attributing it specifically to the rule change would be going beyond the
+        evidence.
+  \item We reduced the confidential disclosure to system-level aggregates at ingest, for
+        the memory budget. So we tested whether \emph{the market's} bidding is
+        reconstructable, not whether an individual resource or trading entity bids
+        consistently. Strategy stability at the firm level is a different question and
+        this data can answer it, but we did not ask it.
+  \item The day-ahead null rests on 150 positive intervals at a width of 113 features,
+        and the canary ladder shows that configuration loses about a seventh of a
+        perfect signal. The honest summary is that we could not detect value, not that
+        there is none.
 \end{itemize}
 
 \subsection{Future work}
@@ -732,6 +972,16 @@ of it than our hand-built supply-stack summaries do. And the same design transfe
 other markets with different disclosure lags, which would turn a single-market
 measurement into a comparison and make the lag length itself the variable instead of a
 fixed sixty days.
+
+The day-ahead results point somewhere more specific. If the obstacle is non-stationarity
+rather than secrecy, then the interesting question is not how much the hidden data is
+worth but how fast its usefulness decays. That is directly measurable: refit the mapping
+at a sequence of lags and watch the skill fall away, which would give a half-life for
+bidding behaviour and let the sixty-day rule be compared against it. The firm-level
+version is the other obvious next step. We collapsed the disclosure to system aggregates
+and so tested whether the market as a whole is predictable; whether a given trading
+entity bids consistently under similar conditions is a sharper question, closer to what a
+participant would actually want to know, and the same archive supports it.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
