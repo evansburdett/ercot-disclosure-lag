@@ -118,3 +118,24 @@ def test_outage_forecast_is_in_t1_not_t0(interval_table):
     t = build_dayahead_tiers(interval_table, hourly_frame(days, 100.0), hourly_frame(days, 0.0))
     assert not [c for c in t["T0"].columns if "outage" in c]
     assert [c for c in t["T1"].columns if "outage" in c]
+
+
+def test_daylight_saving_fallback_day_is_marked_missing():
+    """ERCOT writes hour ending 25 on the fall-back day. We refuse to join it.
+
+    The wall-clock key can only produce hours 1..24, so both passes through the
+    repeated hour would take the same row and the hour-25 row would go unused. Marking
+    the day missing is the honest alternative to joining it approximately.
+    """
+    day = pd.Timestamp("2024-11-03")
+    rows = [{"operating_day": day, "hour_ending": h, "value": float(h)}
+            for h in range(1, 26)]
+    normal = pd.Timestamp("2024-11-04")
+    rows += [{"operating_day": normal, "hour_ending": h, "value": 100.0 + h}
+             for h in range(1, 25)]
+    hourly = pd.DataFrame(rows)
+
+    target = pd.DatetimeIndex(["2024-11-03 05:30", "2024-11-04 05:30"])
+    out = _broadcast_hourly(hourly, target, "x_")
+    assert pd.isna(out["x_value"].iloc[0]), "fall-back day should be marked missing"
+    assert out["x_value"].iloc[1] == 106.0, "the ordinary day should join normally"

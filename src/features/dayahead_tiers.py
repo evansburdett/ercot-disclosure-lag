@@ -110,6 +110,23 @@ def _broadcast_hourly(hourly: pd.DataFrame, target_index: pd.DatetimeIndex,
     merged = key.merge(hourly, on=["operating_day", "hour_ending"], how="left")
     merged.index = target_index
     out = merged.drop(columns=["operating_day", "hour_ending"])
+
+    # Daylight saving. ERCOT writes hour ending 25 on the autumn fall-back day, when the
+    # 1am hour happens twice, and skips an hour in spring. Our key is derived from
+    # wall-clock hour, so it can only produce 1..24: on a fall-back day both passes
+    # through the repeated hour would silently take the same row and the hour-25 row
+    # would go unused. Rather than join approximately we mark those days missing, so the
+    # usable mask drops them. It costs two days in 561 and removes the ambiguity.
+    if "hour_ending" in hourly.columns:
+        dst_days = set(hourly.loc[hourly["hour_ending"] > 24, "operating_day"])
+        if dst_days:
+            affected = target_index.normalize().isin(dst_days)
+            if affected.any():
+                logger.warning("daylight-saving fall-back on %s: marking %d intervals "
+                               "missing rather than joining them approximately",
+                               sorted(str(pd.Timestamp(d).date()) for d in dst_days),
+                               int(affected.sum()))
+                out.loc[affected, :] = np.nan
     return out.add_prefix(prefix)
 
 
