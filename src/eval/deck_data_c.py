@@ -40,6 +40,20 @@ def main() -> int:
     res = pd.read_csv("reports/results_stage_c.csv")
     gaps = pd.read_csv("reports/gaps_stage_c.csv")
     checks = json.load(open("reports/validity_stage_c.json"))
+    # The follow-up analyses, which carry the day-ahead argument. Missing files are not
+    # fatal: the slides that use them simply have nothing to say and should not be built.
+    def optional(path, loader):
+        try:
+            return loader(path)
+        except FileNotFoundError:
+            print(f"  note: {path} absent, its slide data will be empty")
+            return None
+    canary = optional("reports/canary_dilution_stage_c.json",
+                      lambda p: json.load(open(p)))
+    bidding = optional("reports/bidding_structure.json", lambda p: json.load(open(p)))
+    bid_rows = optional("reports/bidding_structure.csv", pd.read_csv)
+    importance = optional("reports/importance_stage_c.json",
+                          lambda p: json.load(open(p)))
 
     ref = res[res.tau_spec == tau]
     if ref.empty:
@@ -96,6 +110,20 @@ def main() -> int:
             "shuffle": checks.get("shuffle_control", {}),
             "monotonicity": checks.get("insample_monotonicity", {}),
         },
+        "canary_ladder": canary,
+        "bidding": bidding,
+        "bidding_named": ({
+            r["feature"]: {"within": float(r["r2_within_post"]),
+                           "across": float(r["r2_across_break"])}
+            for _, r in bid_rows.iterrows()
+            if r["feature"] in ("dam_sum_hsl", "dam_sum_awarded", "dam_unawarded_mw",
+                                "n_offering", "n_resources", "n_qse")
+        } if bid_rows is not None else {}),
+        "top_confidential_feature": ({
+            "name": importance["by_model"]["logistic_regression"]["top"][0]["feature"],
+            "drop": importance["by_model"]["logistic_regression"]["top"][0]["drop_in_ap"],
+            "baseline": importance["by_model"]["logistic_regression"]["baseline_ap"],
+        } if importance else None),
     }
     with open("reports/deck_data_stage_c.json", "w") as fh:
         json.dump(out, fh, indent=2, default=str)

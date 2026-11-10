@@ -278,5 +278,90 @@
       "ap_T1": 0.4964826875452207,
       "ap_T2": 0.7128332456434612
     }
+  },
+  "canary_ladder": {
+    "tau_spec": "regime_q90",
+    "tau_label": "per-regime 90th pct of nonzero (pre $2.97, post $0.51)",
+    "label_mismatches": 0,
+    "ratio_nans": 0,
+    "n_test": 96428,
+    "n_pos_test": 150,
+    "rungs": [
+      {
+        "what": "depth-1 stump, canary alone",
+        "n_features": 1,
+        "ap": 1.0
+      },
+      {
+        "what": "logistic_regression, canary alone",
+        "n_features": 1,
+        "ap": 1.0
+      },
+      {
+        "what": "random_forest, canary alone",
+        "n_features": 1,
+        "ap": 1.0
+      },
+      {
+        "what": "logistic_regression, canary among T2' features",
+        "n_features": 114,
+        "ap": 0.840827640978083,
+        "best_params": {
+          "clf__C": 0.1
+        }
+      },
+      {
+        "what": "random_forest, canary among T2' features",
+        "n_features": 114,
+        "ap": 0.8565943368995883,
+        "best_params": {
+          "clf__max_depth": 6,
+          "clf__min_samples_leaf": 20
+        }
+      }
+    ]
+  },
+  "bidding": {
+    "n_hours": 13463,
+    "n_features": 43,
+    "n_definitional_excluded": 2,
+    "n_features_scored": 41,
+    "median_r2_across_break": 0.1049138191666541,
+    "median_r2_within_post": 0.25824743458854205,
+    "n_within_post_above_0p5": 18,
+    "n_across_break_above_0p5": 8,
+    "n_across_break_negative": 18,
+    "n_dropped_by_half_across_break": 11
+  },
+  "bidding_named": {
+    "dam_sum_hsl": {
+      "within": 0.9294543010084336,
+      "across": 0.5283626422689456
+    },
+    "dam_unawarded_mw": {
+      "within": 0.903695173273438,
+      "across": 0.78318658550202
+    },
+    "dam_sum_awarded": {
+      "within": 0.8546346465636345,
+      "across": 0.8884235770822998
+    },
+    "n_offering": {
+      "within": 0.5348982953141237,
+      "across": -0.9468114391589322
+    },
+    "n_resources": {
+      "within": 0.258247434588542,
+      "across": -5.424938867234766
+    },
+    "n_qse": {
+      "within": 0.1300001787946425,
+      "across": -4.369596696328846
+    }
+  },
+  "top_confidential_feature": {
+    "name": "t2p_dam_n_offering",
+    "drop": 0.013482631487254298,
+    "baseline": 0.03236242443907036
   }
 }

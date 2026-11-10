@@ -133,8 +133,70 @@ def main() -> int:
     df = pd.read_csv("reports/bidding_structure.csv")
     summary = json.load(open("reports/bidding_structure.json"))
     print("wrote", chart(df, summary))
+    print("wrote", scatter(df, summary))
     return 0
 
+
+
+SCATTER_OUT = "reports/figures/bidding_scatter.png"
+# Named on the slide because each one carries a specific part of the argument.
+# name -> (label, dx, dy, horizontal alignment). The offsets are hand-set because
+# several of these points sit on top of each other at the floor of the scale.
+LABEL_ON_SCATTER = {
+    "dam_sum_hsl": ("total capability", 8, -3, "left"),
+    "dam_unawarded_mw": ("offered, not awarded", 8, -4, "left"),
+    "dam_sum_awarded": ("total awarded", 8, 4, "left"),
+    "n_offering": ("resources offering", 8, 2, "left"),
+    "n_resources": ("resources in market", -7, 24, "right"),
+    "n_qse": ("trading entities", -7, 10, "right"),
+}
+
+
+def scatter(df: pd.DataFrame, summary: dict, out_path: str = SCATTER_OUT) -> str:
+    """The same 41 features as one compact panel, for a slide.
+
+    Within-regime predictability on one axis against across-the-break predictability on
+    the other. Everything on the diagonal would mean the relationship held through the
+    change. The eye only has to notice how much sits below it.
+    """
+    d = df[~df["definitional"]].copy()
+    x = np.clip(d["r2_within_post"].to_numpy(), FLOOR, 1.0)
+    y = np.clip(d["r2_across_break"].to_numpy(), FLOOR, 1.0)
+    clipped = (d["r2_within_post"] < FLOOR) | (d["r2_across_break"] < FLOOR)
+
+    fig, ax = plt.subplots(figsize=(7.6, 5.6))
+    _style(ax)
+    lim = (FLOOR - 0.08, 1.08)
+    ax.plot(lim, lim, color=INK, linewidth=1.0, linestyle=(0, (4, 3)), zorder=1)
+    ax.axhline(0, color=GRID, linewidth=1.0, zorder=1)
+    ax.axvline(0, color=GRID, linewidth=1.0, zorder=1)
+    ax.scatter(x[~clipped], y[~clipped], s=46, facecolor=INK, edgecolor=SURFACE,
+               linewidth=0.8, zorder=3)
+    ax.scatter(x[clipped], y[clipped], s=46, facecolor=SURFACE, edgecolor=INK,
+               linewidth=1.3, zorder=3)
+
+    for name, (label, dx, dy, ha) in LABEL_ON_SCATTER.items():
+        row = d[d.feature == name]
+        if row.empty:
+            continue
+        i = d.index.get_loc(row.index[0])
+        ax.annotate(label, xy=(x[i], y[i]), xytext=(dx, dy), textcoords="offset points",
+                    fontsize=8.6, color=INK_2, zorder=4, ha=ha)
+
+    ax.set_xlim(*lim); ax.set_ylim(*lim)
+    ax.set_xlabel("predictable within one regime  ($R^2$)", color=INK_2, fontsize=10)
+    ax.set_ylabel("still predictable across the change  ($R^2$)", color=INK_2, fontsize=10)
+    ax.set_title("Bidding is partly inferable, and stops being so",
+                 color=INK, fontsize=12.5, loc="left", pad=46)
+    ax.annotate("Each point is one confidential feature. On the dashed line the "
+                "relationship held through\nthe rule change. Hollow points are off the "
+                "scale below " + f"{FLOOR:+.0f}" + ". Zero is no better than the average.",
+                xy=(0, 1.0), xycoords="axes fraction", xytext=(0, 10),
+                textcoords="offset points", fontsize=8.3, color=INK_2, linespacing=1.5)
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=200, facecolor=SURFACE)
+    plt.close(fig)
+    return out_path
 
 if __name__ == "__main__":
     sys.exit(main())
