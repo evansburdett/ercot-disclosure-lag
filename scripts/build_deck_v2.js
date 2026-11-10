@@ -197,8 +197,22 @@ s.addTable([
   [head(AP_LAZY.toFixed(2)), 'The lazy guess: "it stays how it is right now."'],
   [head(AP_T2.toFixed(2)), "The best score anything in this study reached."],
 ], Object.assign({ x: 1.5, y: 2.45, w: 10.4, colW: [1.9, 8.5], rowH: 0.56 }, TBL));
+note(s, "Its proper name is average precision, also written PR-AUC: the area under the precision-recall curve.", 5.4);
 note(s, 'Why not accuracy? A model that answers "no spike, ever" is right 99.8% of the time and is useless.', 5.95);
-s.addNotes("Spend time here. If they do not get this slide, no later number means anything.");
+s.addNotes(
+  "Spend time here. If they do not get this slide, no later number means anything.\n\n" +
+  "If asked what the metric is: sklearn's average_precision_score. Sort every moment by " +
+  "the model's score, walk down the list, and each time you hit a real spike record the " +
+  "precision at that point. Average those. Formally AP = sum over n of (R_n - R_{n-1}) * P_n, " +
+  "which is the area under the precision-recall curve.\n\n" +
+  "Why not precision or recall on their own: both need a cutoff, and the answer changes with " +
+  "where you put it. Average precision sweeps every cutoff.\n\n" +
+  "Why not ROC-AUC: with 150 positives against 97,127 negatives it is flattered by the " +
+  "negative class. T0 scores 0.98 ROC-AUC while its average precision is 0.20. We compute it " +
+  "as a diagnostic and never lead with it.\n\n" +
+  "We also compute recall at an alarm budget: if you may raise only five alerts a week, what " +
+  "fraction of real spikes do you catch? That is in the report."
+);
 
 /* 5 ---------------------------------------------------------- four levels */
 pres.addSection({ title: "Design" });
