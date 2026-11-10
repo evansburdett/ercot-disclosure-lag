@@ -33,6 +33,7 @@ from run_grid import mask_between
 from src.data.adders import build_interval_table
 from src.data.regimes import ORDC_CHANGE, resolve_tau
 from src.eval.metrics import evaluate
+from src.eval.importance import confidential_importance
 from src.eval.validity import insample_monotonicity, shuffle_confidential
 from src.features.dayahead_tiers import (assert_no_future_features, build_dayahead_tiers,
                                          deadline_for)
@@ -206,6 +207,18 @@ def main() -> int:
                  "T2": tiers["T2p"].loc[usable]}, y[fit_rows], fit_rows, seed)
             checks["reference"] = {"tau_spec": tau_spec, "tau_label": tau_label,
                                    "n_test": int(te.sum()), "n_pos": int(y[te].sum())}
+
+            # Item 5 of the preregistration: which hidden variables carry the signal.
+            # Both gap models, since the two families disagree about whether the
+            # confidential block helps and that disagreement is itself a result.
+            if not args.skip_importance:
+                pi = cfg["permutation_importance"]
+                checks["importance"] = {
+                    m: confidential_importance(X2, y, fit_rows, te, "t2p_dam_", m,
+                                               cfg["models"], seed,
+                                               n_repeats=pi["n_repeats"],
+                                               top_k=pi["top_k"], val_mask=val_in_fit)
+                    for m in ev["gap_models"]}
 
     pd.DataFrame(rows).to_csv("reports/results_stage_c.csv", index=False)
     pd.DataFrame(gap_rows).to_csv("reports/gaps_stage_c.csv", index=False)

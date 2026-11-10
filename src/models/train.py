@@ -86,6 +86,7 @@ def fit_and_score(
     seed: int,
     val_mask: np.ndarray | None = None,
     n_splits: int = 3,
+    return_estimator: bool = False,
 ) -> tuple[np.ndarray, dict]:
     """Tune on the TRAIN window only, then score the test window.
 
@@ -111,4 +112,10 @@ def fit_and_score(
     search = GridSearchCV(est, grid, scoring="average_precision", cv=cv, n_jobs=-1, refit=True)
     search.fit(X_train, y_train)
     scores = search.predict_proba(X_test)[:, 1]
-    return scores, {"best_params": search.best_params_, "cv_best_ap": float(search.best_score_)}
+    info = {"best_params": search.best_params_, "cv_best_ap": float(search.best_score_)}
+    # Permutation importance needs the fitted estimator itself. It is handed back only on
+    # request so that the ordinary path keeps returning scores and nothing else, and so
+    # that the importance analysis is provably examining the same model the grid scored.
+    if return_estimator:
+        info["estimator"] = search.best_estimator_
+    return scores, info
