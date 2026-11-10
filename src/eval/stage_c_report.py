@@ -36,7 +36,7 @@ def gap_chart(gaps: pd.DataFrame, out_path: str, gaps_to_show=None) -> str:
 
     taus = [t for t in TAU_LABEL if t in set(g["tau_spec"])]
     rows = [(gap, tau) for gap in show for tau in taus]
-    fig, ax = plt.subplots(figsize=(9.6, 0.52 * len(rows) + 2.6))
+    fig, ax = plt.subplots(figsize=(9.6, 0.42 * len(rows) + 2.2))
     _style(ax)
     ax.yaxis.grid(False)
     ax.xaxis.grid(True, color=GRID, linewidth=0.8)
@@ -82,11 +82,16 @@ def gap_chart(gaps: pd.DataFrame, out_path: str, gaps_to_show=None) -> str:
     ax.set_xlim(lo_x, hi_x + 0.22 * (hi_x - lo_x))
 
     # Legend below the axes: with few rows every in-plot corner collides with data.
-    leg = ax.legend(frameon=False, fontsize=9, loc="upper center",
-                    bbox_to_anchor=(0.5, -0.12 - 1.2 / len(rows)), ncol=2)
+    # It is a FIGURE legend pinned to the bottom of the canvas rather than an axes
+    # legend offset by a fraction of the axes height. The offset version drifts further
+    # away the more rows there are, which left a quarter of the canvas empty at twelve
+    # rows; this keeps the same small gap whatever the chart's height.
+    handles, labels = ax.get_legend_handles_labels()
+    fig.tight_layout(rect=(0, 0.055, 1, 1))
+    leg = fig.legend(handles, labels, frameon=False, fontsize=9, loc="lower center",
+                     bbox_to_anchor=(0.5, 0.005), ncol=2)
     for t in leg.get_texts():
         t.set_color(INK_2)
-    fig.tight_layout()
     fig.savefig(out_path, dpi=200, facecolor=SURFACE)
     plt.close(fig)
     return out_path

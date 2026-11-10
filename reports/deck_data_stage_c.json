@@ -1,0 +1,282 @@
+{
+  "window": {
+    "start": "2024-05-23",
+    "end": "2025-12-04"
+  },
+  "splits": {
+    "train": [
+      "2024-05-23",
+      "2024-10-31"
+    ],
+    "validation": [
+      "2024-11-01",
+      "2024-12-31"
+    ],
+    "test": [
+      "2025-01-01",
+      "2025-12-04"
+    ]
+  },
+  "deadline_hour": 10,
+  "reference": {
+    "tau_spec": "regime_q90",
+    "tau_label": "per-regime 90th pct of nonzero (pre $2.97, post $0.51)",
+    "tau_pre": 2.965320000000003,
+    "tau_post": 0.5055000000000002,
+    "base_rate": 0.0015555647737171,
+    "n_positive": 150,
+    "n_test": 96428,
+    "one_in": 643
+  },
+  "tiers": {
+    "persistence": {
+      "adder_at_deadline": {
+        "ap": 0.0015555647737171,
+        "lift": 1.0,
+        "roc_auc": 0.5
+      }
+    },
+    "T0": {
+      "logistic_regression": {
+        "ap": 0.0344143483466114,
+        "lift": 22.12337854911367,
+        "roc_auc": 0.9601454468656736
+      },
+      "decision_tree": {
+        "ap": 0.0371581933129439,
+        "lift": 23.88726843187039,
+        "roc_auc": 0.9578830747072712
+      },
+      "random_forest": {
+        "ap": 0.1663345494423468,
+        "lift": 106.92871955751082,
+        "roc_auc": 0.97198321527244
+      },
+      "mlp": {
+        "ap": 0.0271057469352811,
+        "lift": 17.42501976983527,
+        "roc_auc": 0.9383055318972142
+      }
+    },
+    "T1": {
+      "logistic_regression": {
+        "ap": 0.0760662810861263,
+        "lift": 48.89946235048664,
+        "roc_auc": 0.975139353400223
+      },
+      "decision_tree": {
+        "ap": 0.0184874991612293,
+        "lift": 11.884750460793496,
+        "roc_auc": 0.8458461953925092
+      },
+      "random_forest": {
+        "ap": 0.0466486014132099,
+        "lift": 29.98820891382008,
+        "roc_auc": 0.9658630562883872
+      },
+      "mlp": {
+        "ap": 0.0294358724599066,
+        "lift": 18.922948730425848,
+        "roc_auc": 0.9241585824383556
+      }
+    },
+    "T2p": {
+      "logistic_regression": {
+        "ap": 0.0323624244390703,
+        "lift": 20.804292425404512,
+        "roc_auc": 0.9451880318799034
+      },
+      "decision_tree": {
+        "ap": 0.0153814421593878,
+        "lift": 9.888011363636362,
+        "roc_auc": 0.824369014728183
+      },
+      "random_forest": {
+        "ap": 0.0459543151533098,
+        "lift": 29.541884677355743,
+        "roc_auc": 0.9555141707693694
+      },
+      "mlp": {
+        "ap": 0.0195357957927704,
+        "lift": 12.55865144470181,
+        "roc_auc": 0.931092392169897
+      }
+    },
+    "T3p": {
+      "logistic_regression": {
+        "ap": 0.0308386341999028,
+        "lift": 19.82471879085487,
+        "roc_auc": 0.9326131965073364
+      },
+      "decision_tree": {
+        "ap": 0.0185036033235743,
+        "lift": 11.8951030752375,
+        "roc_auc": 0.8458210252255621
+      },
+      "random_forest": {
+        "ap": 0.0468162008254776,
+        "lift": 30.09595075466109,
+        "roc_auc": 0.9533856124971436
+      },
+      "mlp": {
+        "ap": 0.0233951845383221,
+        "lift": 15.039672364408824,
+        "roc_auc": 0.8865529335189071
+      }
+    }
+  },
+  "n_features": {
+    "T0": 40,
+    "T1": 70,
+    "T2p": 113,
+    "T3p": 113
+  },
+  "gaps_lr": {
+    "reference": {
+      "T2p-T0": {
+        "lo": -0.0551120721967448,
+        "hi": 0.1077031919400562,
+        "verdict": "includes zero"
+      },
+      "T3p-T0": {
+        "lo": -0.0537276745393351,
+        "hi": 0.0341869366612031,
+        "verdict": "includes zero"
+      },
+      "T2p-T3p": {
+        "lo": -0.0320455388729279,
+        "hi": 0.101834564436239,
+        "verdict": "includes zero"
+      },
+      "T2p-T1": {
+        "lo": -0.1530642341063807,
+        "hi": 0.0413832274661439,
+        "verdict": "includes zero"
+      },
+      "T3p-T1": {
+        "lo": -0.1783132893980197,
+        "hi": 0.0047205268674871,
+        "verdict": "includes zero"
+      }
+    },
+    "counts": {
+      "T2p-T0": {
+        "positive": 0,
+        "negative": 0,
+        "total": 4
+      },
+      "T3p-T0": {
+        "positive": 0,
+        "negative": 0,
+        "total": 4
+      },
+      "T2p-T3p": {
+        "positive": 0,
+        "negative": 0,
+        "total": 4
+      },
+      "T2p-T1": {
+        "positive": 0,
+        "negative": 0,
+        "total": 4
+      },
+      "T3p-T1": {
+        "positive": 0,
+        "negative": 0,
+        "total": 4
+      }
+    }
+  },
+  "gaps_rf": {
+    "reference": {
+      "T2p-T0": {
+        "lo": -0.3424294814984179,
+        "hi": 0.0350426993110764,
+        "verdict": "includes zero"
+      },
+      "T3p-T0": {
+        "lo": -0.2825617266924654,
+        "hi": 0.011332302411266,
+        "verdict": "includes zero"
+      },
+      "T2p-T3p": {
+        "lo": -0.0847750444803465,
+        "hi": 0.0513410643331124,
+        "verdict": "includes zero"
+      },
+      "T2p-T1": {
+        "lo": -0.0165548681899942,
+        "hi": 0.0205535113777418,
+        "verdict": "includes zero"
+      },
+      "T3p-T1": {
+        "lo": -0.051075133443627,
+        "hi": 0.0805220098725063,
+        "verdict": "includes zero"
+      }
+    },
+    "counts": {
+      "T2p-T0": {
+        "positive": 0,
+        "negative": 0,
+        "total": 4
+      },
+      "T3p-T0": {
+        "positive": 0,
+        "negative": 0,
+        "total": 4
+      },
+      "T2p-T3p": {
+        "positive": 0,
+        "negative": 0,
+        "total": 4
+      },
+      "T2p-T1": {
+        "positive": 0,
+        "negative": 0,
+        "total": 4
+      },
+      "T3p-T1": {
+        "positive": 0,
+        "negative": 0,
+        "total": 4
+      }
+    }
+  },
+  "persistence": {
+    "ap_at_reference": 0.0015555647737171,
+    "beaten_in": 4,
+    "of": 4
+  },
+  "best_ap_by_model": {
+    "decision_tree": 0.0371581933129439,
+    "logistic_regression": 0.0760662810861263,
+    "mlp": 0.1223052727707634,
+    "random_forest": 0.3325394871023839
+  },
+  "validity": {
+    "canary_scale_free": 0.8565943368995883,
+    "shuffle": {
+      "mean": 0.07248271116786222,
+      "min": 0.06924536360843161,
+      "max": 0.07886645836880816
+    },
+    "monotonicity": {
+      "passed": true,
+      "C_used": 100.0,
+      "tolerance": 0.001,
+      "saturated": false,
+      "attempts": [
+        {
+          "C": 100.0,
+          "T0": 0.306817669972283,
+          "T1": 0.4964826875452207,
+          "T2": 0.7128332456434612
+        }
+      ],
+      "ap_T0": 0.306817669972283,
+      "ap_T1": 0.4964826875452207,
+      "ap_T2": 0.7128332456434612
+    }
+  }
+}
