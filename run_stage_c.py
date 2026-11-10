@@ -50,7 +50,17 @@ def load_parquet_dir(path: str, label: str) -> pd.DataFrame:
     df = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
     df["operating_day"] = pd.to_datetime(df["operating_day"]).dt.normalize()
     df = df.drop_duplicates(["operating_day", "hour_ending"], keep="last")
-    logger.info("%s: %d rows, %s..%s", label, len(df),
+    # Keep the keys and numeric columns only. The ingest writes some metadata columns
+    # (for example which products were missing that day), which are useful for auditing
+    # the pull but must never reach a model as a feature.
+    keys = ["operating_day", "hour_ending"]
+    numeric = [c for c in df.columns
+               if c not in keys and pd.api.types.is_numeric_dtype(df[c])]
+    dropped = [c for c in df.columns if c not in keys + numeric]
+    if dropped:
+        logger.info("%s: dropping non-numeric columns %s", label, dropped)
+    df = df[keys + numeric]
+    logger.info("%s: %d rows, %d features, %s..%s", label, len(df), len(numeric),
                 df["operating_day"].min().date(), df["operating_day"].max().date())
     return df
 

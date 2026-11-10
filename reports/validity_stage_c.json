@@ -1,0 +1,31 @@
+{
+  "leak_canary_scale_free": 1.0000000000000002,
+  "shuffle_control": {
+    "mean": 0.06890508206428807,
+    "min": 0.050676239309909596,
+    "max": 0.09429988525612706
+  },
+  "insample_monotonicity": {
+    "passed": false,
+    "C_used": 100.0,
+    "tolerance": 0.001,
+    "saturated": false,
+    "attempts": [
+      {
+        "C": 100.0,
+        "T0": 0.5522497963192,
+        "T1": 0.553228095705602,
+        "T2": 0.46614533010930737
+      }
+    ],
+    "ap_T0": 0.5522497963192,
+    "ap_T1": 0.553228095705602,
+    "ap_T2": 0.46614533010930737
+  },
+  "reference": {
+    "tau_spec": "fixed_1",
+    "tau_label": "fixed $1/MWh",
+    "n_test": 4029,
+    "n_pos": 18
+  }
+}

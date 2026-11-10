@@ -1,0 +1,11 @@
+tau_spec,gap_model,gap,lo,hi,verdict
+fixed_1,logistic_regression,T2p-T0,-0.4082003059365918,-0.007704130825426199,negative
+fixed_1,logistic_regression,T3p-T0,-0.5061752833948828,-0.0303978639785967,negative
+fixed_1,logistic_regression,T2p-T3p,0.014613941274055842,0.30062548111167015,positive
+fixed_1,logistic_regression,T2p-T1,-0.0520915742045099,0.17492839635980717,includes zero
+fixed_1,logistic_regression,T3p-T1,-0.15710740810274568,-0.014829829812344729,negative
+fixed_1,random_forest,T2p-T0,-0.09078588678805875,0.045950552710837304,includes zero
+fixed_1,random_forest,T3p-T0,-0.12903162449292743,0.029672903968173445,includes zero
+fixed_1,random_forest,T2p-T3p,-0.005990318194607834,0.09663515260947061,includes zero
+fixed_1,random_forest,T2p-T1,-0.008185174571305562,0.07172641313511621,includes zero
+fixed_1,random_forest,T3p-T1,-0.06419308490637077,0.01716428600679349,includes zero
