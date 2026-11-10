@@ -300,7 +300,7 @@ s.addText("Everything cut for time. Jump here to answer a question.", { placehol
 
 /* B1 */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup" });
-s.addText("All four spike lines", { placeholder: "title" });
+s.addText("All four thresholds we tested", { placeholder: "title" });
 const TAU_NAME = { regime_q90: "Worst 10% of shortage moments",
   regime_q95: "Worst 5% of shortage moments", fixed_1: "A flat $1", fixed_10: "A flat $10" };
 const rowsB1 = [[head("Threshold"), head("Before the\n2025 rule change"),
