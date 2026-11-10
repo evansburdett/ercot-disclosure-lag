@@ -1,0 +1,120 @@
+"""Leakage tests for the Stage C day-ahead design.
+
+The single rule this design lives or dies by: nothing a feature sees may post-date
+10:00 on D-1. These tests make that checkable rather than a matter of care.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.features.dayahead_tiers import (
+    _broadcast_hourly,
+    build_dayahead_tiers,
+    deadline_for,
+    history_features,
+)
+
+
+@pytest.fixture
+def interval_table() -> pd.DataFrame:
+    idx = pd.date_range("2024-06-01", "2024-06-12", freq="5min", inclusive="left")
+    rng = np.random.default_rng(0)
+    return pd.DataFrame(
+        {"rtorpa": rng.gamma(0.2, 2.0, len(idx)),
+         "system_lambda": rng.normal(30, 8, len(idx)),
+         "prc": rng.normal(9000, 400, len(idx)),
+         "rtolcap": rng.normal(12000, 500, len(idx)),
+         "rtolhsl": rng.normal(60000, 1500, len(idx)),
+         "rtbp": rng.normal(45000, 1200, len(idx))},
+        index=idx)
+
+
+def hourly_frame(days, prefix_value: float) -> pd.DataFrame:
+    rows = []
+    for d in days:
+        for h in range(1, 25):
+            rows.append({"operating_day": pd.Timestamp(d).normalize(), "hour_ending": h,
+                         "value": prefix_value + h, "outage_total_mw": 1000.0 + h})
+    return pd.DataFrame(rows)
+
+
+def test_deadline_is_ten_am_the_day_before():
+    assert deadline_for(pd.Timestamp("2024-06-10")) == pd.Timestamp("2024-06-09 10:00")
+
+
+def test_history_never_looks_past_the_deadline(interval_table):
+    """Poison everything after the deadline. The features must not move."""
+    days = pd.DatetimeIndex([pd.Timestamp("2024-06-10")])
+    clean = history_features(interval_table, days)
+
+    poisoned = interval_table.copy()
+    cutoff = deadline_for(days[0])
+    poisoned.loc[poisoned.index > cutoff, :] = 1e9
+    after = history_features(poisoned, days)
+
+    pd.testing.assert_frame_equal(clean, after)
+
+
+def test_history_does_use_data_before_the_deadline(interval_table):
+    """The complement: changing pre-deadline data must change the features."""
+    days = pd.DatetimeIndex([pd.Timestamp("2024-06-10")])
+    clean = history_features(interval_table, days)
+    changed = interval_table.copy()
+    cutoff = deadline_for(days[0])
+    recent = (changed.index > cutoff - pd.Timedelta(hours=12)) & (changed.index <= cutoff)
+    changed.loc[recent, "rtorpa"] = 500.0
+    after = history_features(changed, days)
+    assert clean["hist_rtorpa_max_24h"].iloc[0] != after["hist_rtorpa_max_24h"].iloc[0]
+
+
+def test_hour_ending_mapping():
+    """Hour ending h covers [h-1:00, h:00), so 14:35 belongs to hour ending 15."""
+    target = pd.DatetimeIndex(["2024-06-10 14:35", "2024-06-10 00:00", "2024-06-10 23:55"])
+    hourly = hourly_frame(["2024-06-10"], 0.0)
+    out = _broadcast_hourly(hourly, target, "x_")
+    assert out["x_value"].iloc[0] == 15.0
+    assert out["x_value"].iloc[1] == 1.0
+    assert out["x_value"].iloc[2] == 24.0
+
+
+def test_confidential_blocks_come_from_the_right_days(interval_table):
+    """T2' must read operating day D-1 and T3' must read D-60."""
+    idx = interval_table.index
+    days = pd.date_range(idx.min().normalize() - pd.Timedelta(days=70),
+                         idx.max().normalize(), freq="D")
+    # Encode the operating day in the value so we can see which day was read.
+    dam = hourly_frame(days, 0.0)
+    dam["value"] = dam["operating_day"].map(lambda d: d.toordinal())
+    forecasts = hourly_frame(days, 100.0)
+
+    tiers = build_dayahead_tiers(interval_table, forecasts, dam, lag_days=60)
+    probe = pd.Timestamp("2024-06-10 12:30")
+    day = probe.normalize()
+
+    got_t2 = tiers["T2p"].loc[probe, "t2p_dam_value"]
+    got_t3 = tiers["T3p"].loc[probe, "t3p_dam_value"]
+    assert got_t2 == (day - pd.Timedelta(days=1)).toordinal()
+    assert got_t3 == (day - pd.Timedelta(days=60)).toordinal()
+
+
+def test_tiers_are_nested(interval_table):
+    idx = interval_table.index
+    days = pd.date_range(idx.min().normalize() - pd.Timedelta(days=70),
+                         idx.max().normalize(), freq="D")
+    dam = hourly_frame(days, 0.0)
+    forecasts = hourly_frame(days, 100.0)
+    t = build_dayahead_tiers(interval_table, forecasts, dam)
+    assert set(t["T0"].columns) < set(t["T1"].columns)
+    assert set(t["T1"].columns) < set(t["T2p"].columns)
+    assert set(t["T1"].columns) < set(t["T3p"].columns)
+
+
+def test_outage_forecast_is_in_t1_not_t0(interval_table):
+    idx = interval_table.index
+    days = pd.date_range(idx.min().normalize() - pd.Timedelta(days=70),
+                         idx.max().normalize(), freq="D")
+    t = build_dayahead_tiers(interval_table, hourly_frame(days, 100.0), hourly_frame(days, 0.0))
+    assert not [c for c in t["T0"].columns if "outage" in c]
+    assert [c for c in t["T1"].columns if "outage" in c]
