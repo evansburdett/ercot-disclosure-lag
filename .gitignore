@@ -1,6 +1,8 @@
-# Data: never committed. Regenerate with `python run.py ingest`.
-data/
-!data/.gitkeep
+# Downloaded and derived data: never committed. Regenerate with the ingest commands.
+# NOTE the leading slash. Without it this also matched src/data/, which silently
+# kept the entire data layer of the project out of version control.
+/data/
+!/data/.gitkeep
 
 # Python
 .venv/
