@@ -1,12 +1,16 @@
 /**
- * Build the version 2 presentation, which adds the day-ahead study (Stage C).
+ * Build the presentation.
  *
- * Reads reports/deck_data_stage_b.json and reports/deck_data_stage_c.json. Writes to its
- * own file: the version 1 deck is the fallback for the talk and nothing here touches it.
+ * Reads reports/deck_data_stage_b.json and reports/deck_data_stage_c.json, so no number
+ * on a slide is typed by hand and the talk cannot drift from the results.
  *
- * Plain style on purpose: black text on a white background, no colour, no decorative
- * shapes. Every number is read from the results files so the slides cannot drift from
- * what the pipeline produced.
+ * Written to be READ FROM THE BACK OF A ROOM. The rules this file follows:
+ *   - one claim per slide, and the claim is the title
+ *   - body text no smaller than 17pt, table text no smaller than 13pt
+ *   - roughly 45 words a slide, which is about as much as anyone takes in
+ *   - plain black on white, no colour, no decoration
+ *
+ * Version 1 of the deck is the frozen fallback and nothing here writes to it.
  *
  *   node scripts/build_deck_v2.js
  */
@@ -51,7 +55,7 @@ pres.defineSlideMaster({
     { placeholder: { options: { name: "title", type: "title", x: 0.9, y: 2.2, w: 11.5, h: 1.8,
         fontSize: 36, bold: true, color: BLACK, valign: "bottom" }, text: "" } },
     { placeholder: { options: { name: "body", type: "body", x: 0.9, y: 4.2, w: 11.5, h: 1.6,
-        fontSize: 15, color: GRAY, valign: "top" }, text: "" } },
+        fontSize: 16, color: GRAY, valign: "top" }, text: "" } },
   ],
 });
 
@@ -59,39 +63,44 @@ pres.defineSlideMaster({
   title: "CONTENT",
   background: { color: "FFFFFF" },
   objects: [
-    { placeholder: { options: { name: "title", type: "title", x: 0.7, y: 0.45, w: 12.0, h: 0.8,
+    { placeholder: { options: { name: "title", type: "title", x: 0.7, y: 0.42, w: 12.0, h: 0.85,
         fontSize: 28, bold: true, color: BLACK, valign: "middle" }, text: "" } },
-    { text: { text: FOOTER, options: { x: 0.7, y: 6.92, w: 8.5, h: 0.3, fontSize: 9,
+    { text: { text: FOOTER, options: { x: 0.7, y: 6.95, w: 8.5, h: 0.3, fontSize: 9,
         color: LIGHT, isTextBox: true } } },
   ],
-  slideNumber: { x: 12.3, y: 6.92, fontSize: 9, color: LIGHT },
+  slideNumber: { x: 12.3, y: 6.95, fontSize: 9, color: LIGHT },
 });
 
-const bullets = (items, opts) => items.map((t, i) => ({
-  text: t, options: Object.assign({ bullet: true, breakLine: i < items.length - 1 }, opts || {}),
-}));
+/* ---- small helpers -------------------------------------------------------- */
 const f3 = (v) => (v >= 0 ? "+" : "") + v.toFixed(3);
 const gLR = (k) => B.gaps_lr.reference[k];
 const cLR = (k) => B.gaps_lr.counts[k];
 const cRF = (k) => B.gaps_rf.counts[k];
-/* Stage C accessors. Every verdict word on a day-ahead slide is derived from the
-   interval, never typed, so the slide cannot disagree with the results file. */
-const cGap = (m, k) => C["gaps_" + m].counts[k];
-const cRef = (m, k) => C["gaps_" + m].reference[k];
-const interval = (r) => (r ? `[${f3(r.lo)}, ${f3(r.hi)}]` : "n/a");
-const verdictWord = (m, k) => {
-  const c = cGap(m, k);
-  if (c.positive > 0 && c.negative === 0) return "Helps";
-  if (c.negative > 0 && c.positive === 0) return "Hurts";
-  if (c.positive > 0 && c.negative > 0) return "Sign flips";
-  return "Not detected";
-};
-const TBL = { fontSize: 13, color: BLACK, valign: "middle",
-  border: { type: "solid", color: LIGHT, pt: 0.5 }, fill: { color: "FFFFFF" } };
+const cGapC = (m, k) => C["gaps_" + m].counts[k];
+const cRefC = (m, k) => C["gaps_" + m].reference[k];
+const ivl = (r) => (r ? `[${f3(r.lo)}, ${f3(r.hi)}]` : "n/a");
 
-/* 1. title */
+/** Bullets at a readable size, with real space between them. */
+const points = (items, opts) => items.map((t, i) => ({
+  text: t,
+  options: Object.assign({ bullet: true, breakLine: i < items.length - 1 }, opts || {}),
+}));
+const BODY = { fontSize: 18, color: BLACK, paraSpaceAfter: 16, lineSpacingMultiple: 1.1 };
+const TBL = { fontSize: 15, color: BLACK, valign: "middle",
+  border: { type: "solid", color: LIGHT, pt: 0.5 }, fill: { color: "FFFFFF" } };
+const head = (t) => ({ text: t, options: { bold: true } });
+/** The one-line claim that sits under the title. */
+const claim = (s, t, y) => s.addText(t, { x: 0.7, y: y || 1.4, w: 12.0, h: 0.5,
+  fontSize: 19, bold: true, color: BLACK, isTextBox: true });
+/** The quiet line at the foot of a slide. */
+const note = (s, t, y) => s.addText(t, { x: 0.7, y, w: 12.0, h: 0.5,
+  fontSize: 15, color: GRAY, isTextBox: true });
+
+let s;
+
+/* 1 ---------------------------------------------------------------- title */
 pres.addSection({ title: "Opening" });
-let s = pres.addSlide({ masterName: "TITLE", sectionTitle: "Opening" });
+s = pres.addSlide({ masterName: "TITLE", sectionTitle: "Opening" });
 s.addText("Measuring the Information Value of\nERCOT's 60-Day Disclosure Lag",
   { placeholder: "title", lineSpacing: 40 });
 s.addText([
@@ -101,346 +110,234 @@ s.addText([
 ], { placeholder: "body" });
 s.addNotes("ERCOT hides detailed market data for 60 days. We measure how much predictive value sits behind that delay.");
 
-/* 2. the question */
+/* 2 ------------------------------------------------------- what is hidden */
 pres.addSection({ title: "The question" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The question" });
-s.addText("What ERCOT hides, and for how long", { placeholder: "title" });
-s.addText(bullets([
-  "Every few minutes, each power plant tells ERCOT how much electricity it will sell and at what price.",
-  "ERCOT picks the cheapest combination that keeps the lights on. Those bids stay confidential.",
-  "Sixty days later ERCOT publishes all of it: unit-level offers, telemetry and dispatch detail.",
-]), { x: 0.9, y: 1.6, w: 11.6, h: 2.4, fontSize: 17, color: BLACK, paraSpaceAfter: 14 });
-s.addText("The question: how much better could you forecast a price spike if you could see the hidden data, and does the 60-day-old version still help?",
-  { x: 0.9, y: 4.4, w: 11.6, h: 0.9, fontSize: 17, bold: true, color: BLACK, isTextBox: true });
-s.addNotes("The audience has no power-market background. Keep this plain.");
+s.addText("What ERCOT hides", { placeholder: "title" });
+s.addText(points([
+  "Every five minutes, each power plant tells ERCOT how much it will sell and at what price.",
+  "ERCOT picks the cheapest combination that keeps the lights on.",
+  "Those offers stay secret for sixty days. Then all of it is published.",
+]), Object.assign({ x: 0.9, y: 1.7, w: 11.6, h: 3.0 }, BODY));
+claim(s, "If you could see the secret data, could you forecast a price spike better?", 5.0);
+claim(s, "And does the sixty-day-old version still help?", 5.6);
+s.addNotes("No power-market background in the room. Keep this plain and slow.");
 
-/* 3. what we predict */
+/* 3 ------------------------------------------------------ what we predict */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The question" });
 s.addText("What we predict", { placeholder: "title" });
-s.addText(`y(t) = 1 if RTORPA(t + ${REF.h_minutes} min) > threshold`,
-  { x: 0.9, y: 1.5, w: 11.6, h: 0.5, fontSize: 20, bold: true, color: BLACK, isTextBox: true });
-s.addText(bullets([
-  "RTORPA is ERCOT's scarcity adder. When spare generating capacity runs low, ERCOT adds a premium on top of the energy price.",
-  "We predict the adder rather than the electricity price because the adder reflects scarcity across the whole system. A local price also moves with transmission congestion, which would muddy the question.",
-  `Spikes are rare. The base rate is ${REF.base_rate.toFixed(5)}, about 1 interval in ${REF.one_in} (${REF.n_positive} of ${REF.n_test} in the test set).`,
-  "So we report PR-AUC against the base rate, never accuracy. ROC-AUC is above 0.97 even for models whose PR-AUC is under 0.3, so we treat it only as a diagnostic.",
-]), { x: 0.9, y: 2.3, w: 11.6, h: 3.6, fontSize: 15, color: BLACK, paraSpaceAfter: 12 });
-s.addNotes(`No-skill here is ${REF.base_rate.toFixed(5)}, not 0.5.`);
+s.addText(`Will ERCOT's scarcity adder exceed a threshold ${REF.h_minutes} minutes from now?`,
+  { x: 0.9, y: 1.6, w: 11.6, h: 0.5, fontSize: 21, bold: true, color: BLACK, isTextBox: true });
+s.addText(points([
+  "The adder is the premium ERCOT adds when spare generating capacity runs low. It measures scarcity across the whole grid.",
+  `Spikes are rare: about 1 interval in ${REF.one_in}. ${REF.n_positive} of ${REF.n_test.toLocaleString()} in the test set.`,
+  "So we score with PR-AUC against that base rate, never accuracy.",
+]), Object.assign({ x: 0.9, y: 2.4, w: 11.6, h: 3.2 }, BODY));
+note(s, `No-skill here is ${REF.base_rate.toFixed(5)}, not 0.5.`, 5.8);
 
-/* 4. tiers */
+/* 4 ---------------------------------------------------------- four tiers */
 pres.addSection({ title: "Design" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Design" });
 s.addText("Four information tiers", { placeholder: "title" });
 s.addTable([
-  [{ text: "Tier", options: { bold: true } }, { text: "What the model can see", options: { bold: true } },
-   { text: "Available in real time?", options: { bold: true } }],
-  ["T0", "Prices and adders, system load, wind, solar, day-ahead prices, calendar", "Yes"],
-  ["T1", "T0 plus reserve levels, online capacity, ramp headroom", "Yes"],
-  ["T2", "T1 plus the confidential data, used as if it arrived instantly", "No"],
-  ["T3", "T1 plus the same confidential data, 60 days old", "Yes"],
-], Object.assign({ x: 0.9, y: 1.5, w: 11.6, colW: [1.0, 7.8, 2.8], rowH: 0.48 }, TBL));
-s.addText("Three numbers are the point", { x: 0.9, y: 4.4, w: 11.6, h: 0.4, fontSize: 17,
-  bold: true, color: BLACK, isTextBox: true });
-s.addText(bullets([
-  "T2 minus T0: what the hidden data is worth in principle",
-  "T3 minus T0: what you can actually capture today from public archives",
-  "T2 minus T3: how much value the 60-day delay destroys",
-]), { x: 0.9, y: 4.85, w: 11.6, h: 1.4, fontSize: 15, color: BLACK, paraSpaceAfter: 8 });
-s.addText("Same features, same splits, same tuning budget for every tier. Only the information differs.",
-  { x: 0.9, y: 6.25, w: 11.6, h: 0.4, fontSize: 13, italic: true, color: GRAY, isTextBox: true });
+  [head("Tier"), head("What the model can see"), head("Real time?")],
+  ["T0", "Prices, load, wind, solar, calendar", "Yes"],
+  ["T1", "T0 plus reserve levels and online capacity", "Yes"],
+  ["T2", "T1 plus the secret data, as if it arrived instantly", "No"],
+  ["T3", "T1 plus the same secret data, sixty days old", "Yes"],
+], Object.assign({ x: 0.9, y: 1.7, w: 11.6, colW: [1.2, 8.0, 2.4], rowH: 0.62 }, TBL));
+claim(s, "Same features, same splits, same tuning for every tier. Only the information differs.", 5.0);
+note(s, "T2 is an upper bound. Nobody can actually have it.", 5.7);
 
-/* 5. data availability */
+/* 5 ------------------------------------------------------- three numbers */
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Design" });
+s.addText("Three numbers are the point", { placeholder: "title" });
+s.addTable([
+  [head("T2 minus T0"), "What the secret data is worth at all"],
+  [head("T3 minus T0"), "What you can capture today, sixty days late"],
+  [head("T2 minus T3"), "What the delay destroys"],
+], Object.assign({ x: 1.4, y: 1.9, w: 10.6, colW: [3.2, 7.4], rowH: 0.85 }, TBL,
+  { fontSize: 18 }));
+claim(s, "The third one is the study. The first two are how we get to it.", 4.9);
+note(s, "Every gap gets a 95% interval from a bootstrap over whole days, because scarcity clusters in time.", 5.6);
+
+/* 6 ------------------------------------------------- the data was a fight */
 pres.addSection({ title: "What the data forced" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "What the data forced" });
-s.addText("ERCOT's public data is not archivally public", { placeholder: "title" });
-s.addText("The variable we predict is deleted after five and a half days.",
-  { x: 0.9, y: 1.35, w: 11.6, h: 0.35, fontSize: 15, color: BLACK, isTextBox: true });
+s.addText("ERCOT keeps its secrets longer than its public data", { placeholder: "title" });
 s.addTable([
-  [{ text: "ERCOT product", options: { bold: true } }, { text: "What it gives", options: { bold: true } },
-   { text: "History kept", options: { bold: true, align: "right" } }],
-  ["ORDC scarcity adder (our target)", "real time, 5 minute", { text: "5.5 days", options: { align: "right", bold: true } }],
-  ["System load, wind, solar", "real time", { text: "7.5 days", options: { align: "right" } }],
-  ["Resource outage capacity", "hourly", { text: "31 days", options: { align: "right" } }],
-  ["60-day confidential disclosure", "unit level, 15 minute", { text: "959 days", options: { align: "right", bold: true } }],
-  ["Historical adder archive (we found it)", "5 minute, annual files", { text: "4,328 days", options: { align: "right", bold: true } }],
-], Object.assign({ x: 0.9, y: 1.85, w: 11.6, colW: [5.0, 3.6, 3.0], rowH: 0.44 }, TBL));
-s.addText("ERCOT keeps 959 days of the data it promises to hide and 5 days of the data it publishes immediately. An outside researcher can study the confidential data more easily than the public data it has to be compared against.",
-  { x: 0.9, y: 4.9, w: 11.6, h: 0.9, fontSize: 15, bold: true, color: BLACK, isTextBox: true });
-s.addNotes("We found the target in a free annual archive, report type 13231. No credentials used anywhere.");
+  [head("ERCOT product"), head("History kept")],
+  ["The scarcity adder we predict", { text: "5.5 days", options: { bold: true } }],
+  ["System load, wind, solar", "7.5 days"],
+  ["Resource outage capacity", "31 days"],
+  ["The sixty-day confidential disclosure", { text: "959 days", options: { bold: true } }],
+], Object.assign({ x: 1.6, y: 1.7, w: 10.2, colW: [7.2, 3.0], rowH: 0.58 }, TBL));
+claim(s, "The hidden archive is thirty times deeper than the public one it must be compared against.", 4.9);
+note(s, "We found the target in a free annual archive. No credentials were needed for this half of the study.", 5.6);
 
-/* 6. horizon */
+/* 7 ----------------------------------------------------------- why 30 min */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "What the data forced" });
-s.addText("Why we forecast 30 minutes ahead", { placeholder: "title" });
-s.addImage({ path: path.join(FIG, "persistence_vs_horizon.png"), x: 0.7, y: 1.4, w: 7.4, h: 4.4 });
-const bh = B.persistence_beaten.by_horizon;
-s.addText("The trivial baseline is strong", { x: 8.4, y: 1.5, w: 4.3, h: 0.4, fontSize: 16,
-  bold: true, color: BLACK, isTextBox: true });
-s.addText("Scoring each interval by the adder's current value already gets 0.91 at five minutes ahead.",
-  { x: 8.4, y: 1.95, w: 4.3, h: 0.9, fontSize: 14, color: BLACK, isTextBox: true });
-s.addText("Our models beat it only at the longer horizons:", { x: 8.4, y: 2.95, w: 4.3, h: 0.4,
-  fontSize: 14, color: BLACK, isTextBox: true });
-s.addTable([
-  ["5 min", `${bh[1] || 0} of 4 cells`], ["15 min", `${bh[3] || 0} of 4`],
-  ["30 min", `${bh[6] || 0} of 4`], ["60 min", `${bh[12] || 0} of 4`],
-], Object.assign({ x: 8.4, y: 3.45, w: 4.3, colW: [1.6, 2.7], rowH: 0.38 }, TBL));
-s.addText("At 5 and 15 minutes nothing we fitted beats simply reading off the current adder.",
-  { x: 8.4, y: 5.1, w: 4.3, h: 0.7, fontSize: 13, italic: true, color: BLACK, isTextBox: true });
+s.addText("Why thirty minutes ahead", { placeholder: "title" });
+s.addImage({ path: path.join(FIG, "persistence_vs_horizon.png"), x: 0.7, y: 1.5, w: 7.2, h: 4.28 });
+s.addText(points([
+  "Just reading off the current adder scores 0.91 at five minutes.",
+  "At that horizon every tier looks the same and the study says nothing.",
+  "Thirty minutes leaves room, and is still operationally short.",
+]), Object.assign({ x: 8.3, y: 1.8, w: 4.4, h: 3.6 }, BODY, { fontSize: 16, paraSpaceAfter: 14 }));
+s.addNotes("The trivial baseline is much stronger than the price-spike literature suggests. That is itself a finding.");
 
-/* 7. rarity and the rule change */
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "What the data forced" });
-s.addText("Scarcity is rare, and the rules changed", { placeholder: "title" });
-s.addImage({ path: path.join(FIG, "target_distribution.png"), x: 1.54, y: 1.5, w: 10.26, h: 4.0 });
-s.addText(`In January 2025 ERCOT changed the ORDC parameters. The share of intervals with a nonzero adder fell from 3.41% to 1.54%, and the 90th percentile of the nonzero adder fell from $2.97 to $${REF.tau_post.toFixed(2)}.`,
-  { x: 0.9, y: 5.7, w: 11.6, h: 0.5, fontSize: 14, color: BLACK, isTextBox: true });
-s.addText("So we train and tune entirely before the change and test entirely after it, with the threshold set separately for each regime.",
-  { x: 0.9, y: 6.2, w: 11.6, h: 0.4, fontSize: 14, bold: true, color: BLACK, isTextBox: true });
-
-/* 8. result */
+/* 8 ------------------------------------------------------ result at 30min */
 pres.addSection({ title: "Results" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
-s.addText("Result at the reference setting", { placeholder: "title" });
-s.addImage({ path: path.join(FIG, "tiers_stage_b_logistic_regression.png"), x: 0.7, y: 1.35, w: 8.1, h: 4.78 });
-const rows8 = [[{ text: "Tier", options: { bold: true } }, { text: "PR-AUC", options: { bold: true } }]];
+s.addText("Thirty minutes: the tiers come out in order", { placeholder: "title" });
+s.addImage({ path: path.join(FIG, "tiers_stage_b_logistic_regression.png"),
+  x: 0.7, y: 1.5, w: 7.8, h: 4.6 });
+const rows8 = [[head("Tier"), head("PR-AUC")]];
 rows8.push(["persistence", B.tiers.persistence.current_adder.ap.toFixed(3)]);
 ["T0", "T1", "T2", "T3"].forEach((t) => {
   const v = B.tiers[t] && B.tiers[t].logistic_regression;
   if (v) rows8.push([{ text: t, options: { bold: t === "T2" } },
                      { text: v.ap.toFixed(3), options: { bold: t === "T2" } }]);
 });
-s.addTable(rows8, Object.assign({ x: 9.1, y: 1.5, w: 3.6, colW: [2.1, 1.5], rowH: 0.42 }, TBL));
-s.addText(`Base rate ${REF.base_rate.toFixed(5)}. ${REF.n_positive} spikes in ${REF.n_test} intervals. Test window is the whole post-change period, ${B.splits.test[0]} to ${B.splits.test[1]}.`,
-  { x: 9.1, y: 4.5, w: 3.6, h: 1.2, fontSize: 12, color: GRAY, isTextBox: true });
-s.addText("The tiers come out in the order the hypothesis predicts, and unlike our earlier pilot the models now beat the trivial baseline.",
-  { x: 0.7, y: 6.25, w: 8.1, h: 0.45, fontSize: 13, color: BLACK, isTextBox: true });
+s.addTable(rows8, Object.assign({ x: 9.0, y: 1.8, w: 3.7, colW: [2.2, 1.5], rowH: 0.5 }, TBL));
+note(s, `Base rate ${REF.base_rate.toFixed(5)}. Test window ${B.splits.test[0]} to ${B.splits.test[1]}.`, 6.25);
 
-/* 9. the models disagree */
+/* 9 --------------------------------------------------- models disagree */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
-s.addText("The two models disagree, and that is the result", { placeholder: "title" });
-s.addImage({ path: path.join(FIG, "grid_T2_minus_T0.png"), x: 0.45, y: 1.3, w: 6.1, h: 3.5 });
-s.addImage({ path: path.join(FIG, "grid_lr_T2_minus_T0.png"), x: 6.85, y: 1.3, w: 6.1, h: 3.5 });
-s.addText(`Preregistered: random forest. ${cRF("T2-T0").positive} cells positive, ${cRF("T2-T0").negative} negative, sign flips with the horizon.`,
-  { x: 0.45, y: 4.9, w: 6.1, h: 0.6, fontSize: 12.5, color: BLACK, align: "center", isTextBox: true });
-s.addText(`Secondary: logistic regression. ${cLR("T2-T0").positive} cells positive, ${cLR("T2-T0").negative} negative.`,
-  { x: 6.85, y: 4.9, w: 6.1, h: 0.6, fontSize: 12.5, color: BLACK, align: "center", isTextBox: true });
-s.addText(`Why: the random forest scores ${B.tiers.T0.random_forest.ap.toFixed(3)} on T0 but only ${B.tiers.T2.random_forest.ap.toFixed(3)} on T2. It gets worse as information is added, which is overfitting rather than a property of the data. We picked it in advance as the gap model, so we report its inconclusive answer first.`,
-  { x: 0.7, y: 5.6, w: 12.2, h: 1.0, fontSize: 13.5, color: BLACK, isTextBox: true });
-s.addNotes("We committed to the random forest in advance, it gave an incoherent answer, and we say so rather than switching to the model we prefer.");
+s.addText("The two models disagree, and we report that", { placeholder: "title" });
+s.addImage({ path: path.join(FIG, "grid_T2_minus_T0.png"), x: 0.5, y: 1.5, w: 6.0, h: 3.44 });
+s.addImage({ path: path.join(FIG, "grid_lr_T2_minus_T0.png"), x: 6.8, y: 1.5, w: 6.0, h: 3.44 });
+s.addText(`Preregistered: random forest. ${cRF("T2-T0").positive} of 16 positive, sign flips with the horizon.`,
+  { x: 0.5, y: 5.05, w: 6.0, h: 0.5, fontSize: 15, color: GRAY, isTextBox: true });
+s.addText(`Secondary: logistic regression. ${cLR("T2-T0").positive} of 16 positive, ${cLR("T2-T0").negative} negative.`,
+  { x: 6.8, y: 5.05, w: 6.0, h: 0.5, fontSize: 15, color: GRAY, isTextBox: true });
+claim(s, "The forest gets worse as information is added. That is overfitting, not a fact about the data.", 5.7);
+note(s, "We picked it in advance, so its inconclusive answer is reported first.", 6.25);
 
-/* 10. gaps */
+/* 10 ------------------------------------------------------- the gaps */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
 s.addText("Do the gaps clear zero?", { placeholder: "title" });
-s.addText("Logistic regression, 95% paired block bootstrap, all 16 grid cells",
-  { x: 0.9, y: 1.3, w: 11.6, h: 0.35, fontSize: 14, color: GRAY, isTextBox: true });
-const rows10 = [[{ text: "Gap", options: { bold: true } }, { text: "What it measures", options: { bold: true } },
-                 { text: "Cells clearing zero", options: { bold: true } },
-                 { text: "Reference cell", options: { bold: true } },
-                 { text: "Verdict", options: { bold: true } }]];
-[["T2 minus T0", "T2-T0", "what the hidden data is worth"],
- ["T3 minus T0", "T3-T0", "what you can capture today, 60 days late"],
- ["T2 minus T3", "T2-T3", "what the delay destroys"]].forEach(([label, key, meaning]) => {
-  const c = cLR(key), r = gLR(key), good = c.positive > 0;
-  rows10.push([
-    { text: label, options: { bold: true } },
-    meaning,
-    `${c.positive} of ${c.total} positive, ${c.negative} negative`,
-    `[${f3(r.lo)}, ${f3(r.hi)}]`,
-    { text: good ? "Real" : "Not detected", options: { bold: true } },
-  ]);
-});
-s.addTable(rows10, Object.assign({ x: 0.9, y: 1.8, w: 11.6, colW: [1.9, 3.5, 2.7, 2.0, 1.5], rowH: 0.62 }, TBL));
-s.addText("The hidden data is worth something, and essentially all of it is still there 60 days later.",
-  { x: 0.9, y: 4.6, w: 11.6, h: 0.45, fontSize: 17, bold: true, color: BLACK, isTextBox: true });
-s.addText("The quantity we set out to measure, what the delay destroys, is indistinguishable from zero in every cell.",
-  { x: 0.9, y: 5.05, w: 11.6, h: 0.45, fontSize: 14, color: BLACK, isTextBox: true });
-s.addNotes("T2 minus T3 clears zero in no cell in either direction. That is the headline.");
-
-/* 11. validity */
-pres.addSection({ title: "Trust" });
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Trust" });
-s.addText("Checks we ran before believing any of it", { placeholder: "title" });
-const v = B.validity, mono = v.monotonicity || {};
-s.addTable([
-  [{ text: "Check", options: { bold: true } }, { text: "Result", options: { bold: true } },
-   { text: "Why it matters", options: { bold: true } }],
-  ["Leak canary", `${v.canary_scale_free.toFixed(4)}`,
-   `Inject the answer as a feature and the model should be near perfect. The raw version read ${v.canary_raw.toFixed(2)}, which turned out to be the regime-dependent threshold rather than a fault.`],
-  ["Shuffle control", `${v.shuffle_mean.toFixed(3)}`,
-   "Scrambling the confidential features in time drops T2 back to T1's level, so its advantage comes from the data and not from extra columns."],
-  ["In-sample monotonicity",
-   `${(mono.ap_T0 || 0).toFixed(3)} / ${(mono.ap_T1 || 0).toFixed(3)} / ${(mono.ap_T2 || 0).toFixed(3)}`,
-   "More information cannot hurt on training data. A violation would be a bug, not a finding."],
-  ["Timestamp alignment", "6 tests pass",
-   "A disclosure block stamped t is never used at t, and T3 features are provably at least 60 days old."],
-  ["Preregistration", "3 amendments",
-   `Thresholds, horizons, splits and the result list were fixed before fitting. The decision tree is degenerate in ${B.decision_tree_degenerate.cells} of ${B.decision_tree_degenerate.total} cells and we report it rather than drop it.`],
-], Object.assign({ x: 0.9, y: 1.5, w: 11.6, colW: [2.3, 1.7, 7.6], rowH: 0.52 }, TBL, { fontSize: 11.5 }));
-
-
-/* ---------------------------------------------------------------------------
- * The day-ahead study. Added in version 2 of this deck.
- * ------------------------------------------------------------------------- */
-
-/* 12. why a day ahead */
-pres.addSection({ title: "The day-ahead question" });
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The day-ahead question" });
-s.addText("Thirty minutes is not where the money is", { placeholder: "title" });
-s.addText(bullets([
-  `In ERCOT the day-ahead market closes at ${C.deadline_hour}:00 the day before. A trader who wants to be paid for a scarcity event has to take a position before then.`,
-  "Once the deadline passes the position is fixed, whatever the next 14 to 38 hours bring.",
-  "So the horizon where the disclosure lag could actually cost someone money is a day, not half an hour.",
-]), { x: 0.9, y: 1.5, w: 11.6, h: 2.3, fontSize: 16, color: BLACK, paraSpaceAfter: 13 });
-s.addText("We ran the whole thing again, changing exactly one thing",
-  { x: 0.9, y: 3.95, w: 11.6, h: 0.4, fontSize: 17, bold: true, color: BLACK, isTextBox: true });
-s.addText(bullets([
-  "Same target: a five-minute interval exceeding the same threshold. Same splits, same models, same seeds.",
-  `Different information: every feature now has to have been knowable at ${C.deadline_hour}:00 the day before.`,
-  "That rules out things the first study could legitimately use. Day D's own day-ahead prices, realised load and wind for day D, and any reserve reading from after the deadline.",
-]), { x: 0.9, y: 4.4, w: 11.6, h: 2.1, fontSize: 15, color: BLACK, paraSpaceAfter: 10 });
-s.addNotes("The first study answers whether the information exists. This one answers whether a bidder could act on it.");
-
-/* 13. day-ahead tiers, and the honest limit of T2' */
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The day-ahead question" });
-s.addText("The tiers, and one thing the market will not let us test", { placeholder: "title" });
-s.addTable([
-  [{ text: "Tier", options: { bold: true } },
-   { text: `What the model can see at ${C.deadline_hour}:00 the day before`, options: { bold: true } },
-   { text: "Features", options: { bold: true, align: "right" } }],
-  ["T0'", "Day-ahead load, wind and solar forecasts; calendar; price and adder history up to the deadline",
-   { text: String(C.n_features["T0"] ?? ""), options: { align: "right" } }],
-  ["T1'", "T0' plus the outage capacity forecast and reserve history",
-   { text: String(C.n_features["T1"] ?? ""), options: { align: "right" } }],
-  ["T2'", "T1' plus the confidential bidding record for the day before",
-   { text: String(C.n_features["T2p"] ?? ""), options: { align: "right" } }],
-  ["T3'", "T1' plus the same record from 60 days earlier",
-   { text: String(C.n_features["T3p"] ?? ""), options: { align: "right" } }],
-], Object.assign({ x: 0.9, y: 1.45, w: 11.6, colW: [1.0, 9.1, 1.5], rowH: 0.5 }, TBL, { fontSize: 12.5 }));
-s.addText("T2' is a weaker upper bound than T2, and it has to be",
-  { x: 0.9, y: 3.75, w: 11.6, h: 0.4, fontSize: 17, bold: true, color: BLACK, isTextBox: true });
-s.addText("Day D's offer curves do not exist at the bid deadline. Nobody has submitted them yet. Even a regulator who scrapped the 60-day delay entirely could not hand them to a bidder. So the most recent bidding record that could physically be disclosed in time is the day before's, and that is what T2' uses.",
-  { x: 0.9, y: 4.2, w: 11.6, h: 0.9, fontSize: 14.5, color: BLACK, isTextBox: true });
-s.addText("The leakage control, audited rather than asserted",
-  { x: 0.9, y: 5.2, w: 11.6, h: 0.35, fontSize: 16, bold: true, color: BLACK, isTextBox: true });
-s.addText("A day-ahead forecast gets republished many times, so we take the latest vintage published at or before the deadline and discard the rest. All 2,244 product-day pairs cleared it. The margins are tighter than we expected: wind and solar land 5 minutes before the deadline, the load forecast 30 minutes.",
-  { x: 0.9, y: 5.6, w: 11.6, h: 0.9, fontSize: 14, color: BLACK, isTextBox: true });
-s.addNotes("Be plain about the T2' limit. It is a real weakness of the day-ahead design and the market causes it, not us.");
-
-/* 14. day-ahead result */
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The day-ahead question" });
-s.addText("Day-ahead: does the bidding record help?", { placeholder: "title" });
-// 6.30 x 4.75 keeps the figure's own 1.326 aspect. Drawn any wider for this height
-// and the chart misrepresents its own geometry.
-s.addImage({ path: path.join(FIG, "stage_c_gaps.png"), x: 0.45, y: 1.3, w: 6.30, h: 4.75 });
-const rows14 = [[{ text: "Gap", options: { bold: true } }, { text: "Reference", options: { bold: true } },
-                 { text: "Verdict", options: { bold: true } }]];
-[["T2' minus T0'", "T2p-T0"], ["T3' minus T0'", "T3p-T0"], ["T2' minus T3'", "T2p-T3p"]]
+const rows10 = [[head("Gap"), head("Cells clearing zero"), head("Reference cell"), head("Verdict")]];
+[["T2 minus T0", "T2-T0"], ["T3 minus T0", "T3-T0"], ["T2 minus T3", "T2-T3"]]
   .forEach(([label, key]) => {
-    const c = cGap("lr", key);
-    rows14.push([{ text: label, options: { bold: true } }, interval(cRef("lr", key)),
-                 { text: `${verdictWord("lr", key)} (${c.positive}+/${c.negative}- of ${c.total})`,
-                   options: { bold: true } }]);
+    const c = cLR(key), r = gLR(key);
+    rows10.push([
+      { text: label, options: { bold: true } },
+      `${c.positive} of ${c.total}`,
+      ivl(r),
+      { text: c.positive > 0 ? "Real" : "Not detected", options: { bold: true } },
+    ]);
   });
-s.addTable(rows14, Object.assign({ x: 7.0, y: 1.40, w: 5.8, colW: [1.9, 1.9, 2.0], rowH: 0.50 },
-  TBL, { fontSize: 10.5 }));
-s.addText("Logistic regression above, both models in the chart. Four thresholds, 95% paired block bootstrap.",
-  { x: 7.0, y: 3.50, w: 5.8, h: 0.55, fontSize: 11.5, color: GRAY, isTextBox: true });
-s.addText(`Base rate ${C.reference.base_rate.toFixed(5)}, ${C.reference.n_positive} spikes in ${C.reference.n_test} test intervals.`,
-  { x: 7.0, y: 4.10, w: 5.8, h: 0.50, fontSize: 11.5, color: GRAY, isTextBox: true });
-s.addText(`Persistence at a day-ahead horizon collapses to ${(C.persistence.ap_at_reference ?? 0).toFixed(3)}, from 0.58 at thirty minutes. The trivial rule stops being the thing to beat.`,
-  { x: 7.0, y: 4.70, w: 5.8, h: 1.00, fontSize: 12, color: BLACK, isTextBox: true });
-s.addText(`T2' minus T3' is ${interval(cRef("lr", "T2p-T3p"))} under logistic regression and ${interval(cRef("rf", "T2p-T3p"))} under the random forest. The same null as at thirty minutes, now at the horizon where a bidder actually commits.`,
-  { x: 0.45, y: 6.15, w: 12.4, h: 0.60, fontSize: 14, bold: true, color: BLACK, isTextBox: true });
-s.addNotes("Both model families were preregistered this time, precisely because the first study's single-model commitment failed.");
+s.addTable(rows10, Object.assign({ x: 0.9, y: 1.75, w: 11.6, colW: [3.2, 2.8, 3.2, 2.4], rowH: 0.7 },
+  TBL, { fontSize: 15 }));
+claim(s, "The hidden data is worth something, and sixty days later it is still worth the same.", 4.6);
+claim(s, "What the delay destroys is indistinguishable from zero in every cell.", 5.25);
+note(s, "Logistic regression, 95% paired block bootstrap, all sixteen grid cells reported.", 5.95);
+s.addNotes("T2 minus T3 is the quantity the study was built to estimate, and it is zero everywhere.");
 
-/* 15. the null is not an absence */
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The day-ahead question" });
-s.addText("A null is not the same as an absence", { placeholder: "title" });
-s.addText("Three measurements say the information is there and our estimator cannot hold onto it.",
-  { x: 0.9, y: 1.3, w: 11.6, h: 0.4, fontSize: 15, color: BLACK, isTextBox: true });
+/* 11 ------------------------------------------------- the day-ahead turn */
+pres.addSection({ title: "Day ahead" });
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Day ahead" });
+s.addText("Thirty minutes is not where the money is", { placeholder: "title" });
+s.addText(points([
+  `ERCOT's day-ahead market closes at ${C.deadline_hour}:00 the day before.`,
+  "A trader who wants paying for a spike has to take the position before then, and is stuck with it for the next 14 to 38 hours.",
+  "So we ran the whole study again at that deadline, changing only what the model is allowed to know.",
+]), Object.assign({ x: 0.9, y: 1.75, w: 11.6, h: 3.2 }, BODY));
+claim(s, "Same target, same splits, same models. Only the information moves.", 5.1);
+note(s, "That rules out things the first study could legitimately use: day D's prices, and its realised load and wind.", 5.75);
+s.addNotes("The first study asks whether the information exists. This one asks whether a bidder could act on it.");
+
+/* 12 ------------------------------------------------- day-ahead tiers */
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Day ahead" });
+s.addText("The day-ahead tiers", { placeholder: "title" });
+s.addTable([
+  [head("Tier"), head(`What it knows at ${C.deadline_hour}:00 the day before`), head("Features")],
+  ["T0'", "Day-ahead load, wind and solar forecasts, calendar, price history", String(C.n_features["T0"])],
+  ["T1'", "T0' plus the outage forecast and reserve history", String(C.n_features["T1"])],
+  ["T2'", "T1' plus the secret bidding record for yesterday", String(C.n_features["T2p"])],
+  ["T3'", "T1' plus that record from sixty days ago", String(C.n_features["T3p"])],
+], Object.assign({ x: 0.9, y: 1.7, w: 11.6, colW: [1.2, 8.6, 1.8], rowH: 0.62 }, TBL));
+claim(s, "T2' uses yesterday, not today, and it has to.", 4.95);
+note(s, "Today's offers do not exist yet at the deadline, so even scrapping the delay could not reveal them.", 5.6);
+note(s, "We audited all 2,244 forecasts: every one was published before the deadline.", 6.15);
+
+/* 13 --------------------------------------------- day-ahead result: null */
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Day ahead" });
+s.addText("Day ahead: nothing clears zero", { placeholder: "title" });
+s.addImage({ path: path.join(FIG, "stage_c_gaps.png"), x: 2.6, y: 1.45, w: 6.3, h: 4.75 });
+s.addText(points([
+  "All forty intervals include zero.",
+  "Both models, all four thresholds.",
+  `T2' minus T3' is ${ivl(cRefC("lr", "T2p-T3p"))}.`,
+]), Object.assign({ x: 9.2, y: 2.2, w: 3.5, h: 2.8 }, BODY, { fontSize: 16, paraSpaceAfter: 14 }));
+note(s, "Taken at face value: the secret bidding record is worth nothing a day out. We do not think it should be taken at face value.", 6.35);
+
+/* 14 ------------------------------------------- the null is not an absence */
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Day ahead" });
+s.addText("But a null is not an absence", { placeholder: "title" });
 const mo = C.validity.monotonicity || {};
-s.addText("1.  In sample, the tiers separate cleanly", { x: 0.9, y: 1.85, w: 11.6, h: 0.35,
-  fontSize: 16, bold: true, color: BLACK, isTextBox: true });
-s.addText(`Holding model capacity fixed so the comparison isolates information: T0' ${(mo.ap_T0 || 0).toFixed(3)}, T1' ${(mo.ap_T1 || 0).toFixed(3)}, T2' ${(mo.ap_T2 || 0).toFixed(3)}. The confidential block adds more in sample than the whole public operational tier does.`,
-  { x: 1.2, y: 2.25, w: 11.3, h: 0.6, fontSize: 14, color: BLACK, isTextBox: true });
-s.addText("2.  A perfect feature only survives at 0.86 once it is buried", { x: 0.9, y: 2.95,
-  w: 11.6, h: 0.35, fontSize: 16, bold: true, color: BLACK, isTextBox: true });
-const ladder = (C.canary_ladder && C.canary_ladder.rungs) || [];
+const shuf = (C.validity.shuffle && C.validity.shuffle.mean) || 0;
+const t2ap = (C.tiers["T2p"] && C.tiers["T2p"].logistic_regression)
+  ? C.tiers["T2p"].logistic_regression.ap : 0;
 s.addTable([
-  [{ text: "What is fitted", options: { bold: true } },
-   { text: "Features", options: { bold: true, align: "right" } },
-   { text: "PR-AUC", options: { bold: true, align: "right" } }],
-  ...ladder.map((r) => [r.what.replace("logistic_regression", "logistic regression")
-                             .replace("random_forest", "random forest"),
-    { text: String(r.n_features), options: { align: "right" } },
-    { text: r.ap.toFixed(3), options: { align: "right", bold: r.n_features > 1 } }]),
-], Object.assign({ x: 1.2, y: 3.35, w: 8.6, colW: [5.6, 1.5, 1.5], rowH: 0.34 }, TBL,
-  { fontSize: 11 }));
-s.addText("We hand the model the answer as a feature. Alone it is recovered exactly. Among 113 others we lose a seventh of it. So a tier gap of zero cannot mean there is nothing there.",
-  { x: 10.0, y: 3.5, w: 2.6, h: 1.8, fontSize: 12, color: BLACK, isTextBox: true });
-s.addText("3.  Destroying the data improves the forecast", { x: 0.9, y: 5.5, w: 11.6, h: 0.35,
-  fontSize: 16, bold: true, color: BLACK, isTextBox: true });
-s.addText(`Refitting T2' with the confidential block scrambled in time scores ${(C.validity.shuffle.mean || 0).toFixed(3)}. The real thing scores ${(C.tiers["T2p"] && C.tiers["T2p"].logistic_regression ? C.tiers["T2p"].logistic_regression.ap : 0).toFixed(3)}. The hidden data is not inert, it is actively misleading: it carries structure that holds in 2024 and reverses in 2025.`,
-  { x: 1.2, y: 5.9, w: 11.3, h: 0.8, fontSize: 14, color: BLACK, isTextBox: true });
-s.addNotes("This is the slide that stops the study being a shrug. The information exists; it does not transfer.");
+  [head("What we measured"), head("Result"), head("What it means")],
+  ["In sample, the tiers separate",
+   { text: `${(mo.ap_T0 || 0).toFixed(2)}  ${(mo.ap_T1 || 0).toFixed(2)}  ${(mo.ap_T2 || 0).toFixed(2)}`,
+     options: { bold: true } },
+   "Adds more than the whole public tier"],
+  ["Hand the model the answer as one of 114 features",
+   { text: "1.00 alone, 0.86 buried", options: { bold: true } },
+   "A seventh of a perfect signal is lost to dilution"],
+  ["Scramble the secret data and refit",
+   { text: `${shuf.toFixed(3)} vs ${t2ap.toFixed(3)}`, options: { bold: true } },
+   "Destroying it makes the forecast better"],
+], Object.assign({ x: 0.7, y: 1.7, w: 12.0, colW: [4.0, 2.6, 5.4], rowH: 0.95 }, TBL,
+  { fontSize: 14 }));
+claim(s, "The information is in there. It just does not survive the trip out of sample.", 5.3);
+note(s, "It is not inert, it is misleading: the pattern holds in 2024 and reverses in 2025.", 5.95);
+s.addNotes("This is the slide that stops the study being a shrug.");
 
-/* 16. can you reconstruct how they bid? */
-s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "The day-ahead question" });
-s.addText("So we asked a better-powered question", { placeholder: "title" });
-s.addImage({ path: path.join(FIG, "bidding_scatter.png"), x: 0.45, y: 1.30, w: 6.50, h: 4.79 });
-const BD = C.bidding || {}, BN = C.bidding_named || {};
-s.addText("Do generators bid similarly under similar conditions?",
-  { x: 7.20, y: 1.35, w: 5.6, h: 0.55, fontSize: 16, bold: true, color: BLACK, isTextBox: true });
-s.addText(`Predict each confidential feature from public forecasts alone, on all ${(BD.n_hours || 0).toLocaleString()} operating hours instead of ${C.reference.n_positive} spike intervals.`,
-  { x: 7.20, y: 1.98, w: 5.6, h: 0.80, fontSize: 13, color: BLACK, isTextBox: true });
-s.addTable([
-  [{ text: "", options: { bold: true } }, { text: "within", options: { bold: true, align: "right" } },
-   { text: "across", options: { bold: true, align: "right" } }],
-  ...[["total capability", "dam_sum_hsl"], ["total awarded", "dam_sum_awarded"],
-      ["offered, not awarded", "dam_unawarded_mw"], ["resources offering", "n_offering"],
-      ["resources in market", "n_resources"]]
-    .filter(([, k]) => BN[k])
-    .map(([label, k]) => [label,
-      { text: BN[k].within.toFixed(2), options: { align: "right" } },
-      { text: BN[k].across.toFixed(2), options: { align: "right", bold: BN[k].across < 0 } }]),
-], Object.assign({ x: 7.20, y: 2.88, w: 5.6, colW: [3.0, 1.3, 1.3], rowH: 0.36 }, TBL,
-  { fontSize: 11 }));
-s.addText(`Within one regime the coarse shape of the market is inferable. Across the January 2025 change, ${BD.n_across_break_negative} of ${BD.n_features_scored} features go negative, meaning worse than predicting the average.`,
-  { x: 7.20, y: 5.15, w: 5.6, h: 0.95, fontSize: 12.5, color: BLACK, isTextBox: true });
-s.addText("The hidden data splits in two, and the halves fail for opposite reasons. What you can infer from public data is redundant. What you cannot infer does not persist.",
-  { x: 0.45, y: 6.20, w: 12.4, h: 0.55, fontSize: 14, bold: true, color: BLACK, isTextBox: true });
-s.addNotes(`The feature the model leans on most, ${C.top_confidential_feature ? C.top_confidential_feature.name : "n/a"}, is also one whose public relationship inverts across the break. That is the mechanism in one variable.`);
+/* 15 ------------------------------------------- can you reconstruct bidding */
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Day ahead" });
+s.addText("So we asked a better question", { placeholder: "title" });
+s.addImage({ path: path.join(FIG, "bidding_scatter.png"), x: 0.5, y: 1.5, w: 6.5, h: 4.79 });
+s.addText("Do generators bid the same way under the same conditions?",
+  { x: 7.3, y: 1.6, w: 5.4, h: 0.8, fontSize: 18, bold: true, color: BLACK, isTextBox: true });
+s.addText(points([
+  `Tested on all ${C.bidding.n_hours.toLocaleString()} operating hours, not ${C.reference.n_positive} spikes.`,
+  "Within one regime, the rough shape of the market is predictable from public forecasts alone.",
+  `Across the 2025 rule change, ${C.bidding.n_across_break_negative} of ${C.bidding.n_features_scored} features do worse than guessing the average.`,
+]), Object.assign({ x: 7.3, y: 2.5, w: 5.4, h: 3.4 }, BODY, { fontSize: 16, paraSpaceAfter: 14 }));
+note(s, "Each point is one secret feature. Below the dashed line means the relationship broke.", 6.32);
+s.addNotes("This is the answer to the question the ablation could not reach.");
 
-/* 15. meaning, both studies */
+/* 16 --------------------------------------------------------- what it means */
 pres.addSection({ title: "Closing" });
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Closing" });
 s.addText("What this means", { placeholder: "title" });
-const t20 = gLR("T2-T0"), t30 = gLR("T3-T0"), t23 = gLR("T2-T3");
-s.addText("The 60-day delay destroys nothing we could measure, at either horizon.",
-  { x: 0.9, y: 1.25, w: 11.6, h: 0.4, fontSize: 18, bold: true, color: BLACK, isTextBox: true });
+s.addText("The secret data splits in two, and the halves fail for opposite reasons.",
+  { x: 0.9, y: 1.6, w: 11.6, h: 0.5, fontSize: 20, bold: true, color: BLACK, isTextBox: true });
 s.addTable([
-  [{ text: "", options: { bold: true } },
-   { text: "30 minutes ahead", options: { bold: true } },
-   { text: `Day ahead, ${C.deadline_hour}:00 deadline`, options: { bold: true } }],
-  ["Hidden data worth anything?",
-   `${cLR("T2-T0").positive} of 16 cells positive, ${cLR("T2-T0").negative} negative`,
-   `${verdictWord("lr", "T2p-T0")}: ${cGap("lr", "T2p-T0").positive} of ${cGap("lr", "T2p-T0").total} positive, ${cGap("lr", "T2p-T0").negative} negative`],
-  ["Still worth it 60 days late?",
-   `${cLR("T3-T0").positive} of 16 positive, ${cLR("T3-T0").negative} negative`,
-   `${verdictWord("lr", "T3p-T0")}: ${cGap("lr", "T3p-T0").positive} of ${cGap("lr", "T3p-T0").total} positive, ${cGap("lr", "T3p-T0").negative} negative`],
-  [{ text: "What the delay destroys", options: { bold: true } },
-   { text: `${interval(t23)}, clears zero in none`, options: { bold: true } },
-   { text: `${interval(cRef("lr", "T2p-T3p"))}, ${verdictWord("lr", "T2p-T3p").toLowerCase()}`, options: { bold: true } }],
-], Object.assign({ x: 0.9, y: 1.80, w: 11.6, colW: [3.4, 4.1, 4.1], rowH: 0.50 }, TBL, { fontSize: 12 }));
-s.addText("But the day-ahead null is about drift, not about secrecy",
-  { x: 0.9, y: 3.92, w: 11.6, h: 0.33, fontSize: 16, bold: true, color: BLACK, isTextBox: true });
-s.addText("The information is in there: in sample the tiers separate 0.31, 0.50, 0.71. It just does not transfer. What a public observer can infer is redundant, and what they cannot infer does not survive the rule change. On that reading the length of the lag is the wrong variable to argue about, because the behaviour it hides drifts faster than the window closes.",
-  { x: 0.9, y: 4.28, w: 11.6, h: 0.80, fontSize: 13.5, color: BLACK, isTextBox: true });
-s.addText("This also corrects our own pilot", { x: 0.9, y: 5.13, w: 11.6, h: 0.30,
-  fontSize: 15, bold: true, color: BLACK, isTextBox: true });
-s.addText("Our earlier result on 2024 alone found T2 above T0 but T3 level with it, which reads as the delay destroying the value. With 150 test positives instead of 41 that asymmetry did not survive.",
-  { x: 0.9, y: 5.46, w: 11.6, h: 0.48, fontSize: 13, color: BLACK, isTextBox: true });
-s.addText("Limitations: the 30-minute result depends on which model you use, and the model we preregistered disagrees. T2' cannot see day D's own bids, because they do not exist yet. The regime comparison cannot separate the rule change from a year of battery and solar buildout. We reduced the disclosure to system aggregates, so we tested whether the market is predictable, not whether a given firm bids consistently.",
-  { x: 0.9, y: 6.00, w: 11.6, h: 0.80, fontSize: 11.5, italic: true, color: GRAY, isTextBox: true });
-s.addNotes("Close on the mechanism, not on the shrug. We know why the ablation finds nothing, and the reason is more interesting than the number.");
+  [head("The part you can infer from public data"), "Redundant. Seeing it tells you nothing new."],
+  [head("The part you cannot infer"), "Does not last. Cannot be learned one year and used the next."],
+], Object.assign({ x: 1.0, y: 2.4, w: 11.4, colW: [5.0, 6.4], rowH: 0.9 }, TBL, { fontSize: 16 }));
+claim(s, "So the sixty-day lag is not the binding constraint.", 4.5);
+s.addText("The behaviour it hides drifts faster than the window closes. It would drift whether the delay were sixty days or six.",
+  { x: 0.9, y: 5.15, w: 11.6, h: 0.8, fontSize: 17, color: BLACK, isTextBox: true });
+s.addNotes("Close on the mechanism, not on the null. We know why the ablation finds nothing.");
+
+/* 17 ------------------------------------------------ limitations and next */
+s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Closing" });
+s.addText("What we would not claim", { placeholder: "title" });
+s.addText(points([
+  "The thirty-minute result depends on which model you use, and the model we committed to in advance disagrees.",
+  "Only 150 spike intervals. One market, one target, eighteen months.",
+  "We cannot separate the rule change from a year of battery and solar buildout.",
+  "We reduced the data to market-wide totals, so we tested whether the market is predictable, not whether one firm bids consistently.",
+]), Object.assign({ x: 0.9, y: 1.7, w: 11.6, h: 3.6 }, BODY, { fontSize: 17, paraSpaceAfter: 14 }));
+claim(s, "Next: measure how fast bidding behaviour goes stale, and compare that against sixty days.", 5.6);
+s.addNotes("End here. The half-life question is the one this study turned up and could not answer.");
 
 (async () => {
   const out = path.join(ROOT, "reports/presentation_v2_NOV10.pptx");

@@ -11,6 +11,8 @@ about:
 2. OVERLAPPING SHAPES. Two text frames occupying the same rectangle means one is drawn
    over the other.
 3. SHAPES OFF THE SLIDE, or running under the footer and slide number.
+4. TYPE TOO SMALL TO READ from the back of a room, and slides carrying more words
+   than an audience can take in while also listening to someone talk.
 
 Reports every finding with the slide number and the measurements, and exits non-zero if
 anything is found, so it can gate a build.
@@ -27,6 +29,9 @@ from pptx.util import Emu
 ASPECT_TOLERANCE = 0.02      # 2 per cent, below which no one can see it
 FOOTER_TOP_IN = 6.88         # the footer and slide number live below this
 OVERLAP_AREA_TOLERANCE = 0.02   # square inches, ignores hairline touching
+MIN_BODY_PT = 15          # below this nobody at the back reads it
+MIN_TABLE_PT = 14         # tables carry fewer words, so they can run a little smaller
+MAX_WORDS_PER_SLIDE = 125  # beyond this the audience reads instead of listening
 
 
 def inches(v) -> float:
@@ -58,6 +63,7 @@ def main() -> int:
 
     for n, slide in enumerate(prs.slides, start=1):
         boxes = []
+        words = 0
         for sh in slide.shapes:
             if sh.left is None or sh.top is None:
                 continue
@@ -82,6 +88,31 @@ def main() -> int:
                 problems.append(f"slide {n}: shape off the slide, "
                                 f"({r[0]:.2f},{r[1]:.2f})-({r[2]:.2f},{r[3]:.2f})")
 
+            # Type size. The footer and the slide number are deliberately tiny.
+            if has_text(sh):
+                txt = sh.text_frame.text.strip()
+                is_chrome = "COMP 5630" in txt or (txt.isdigit() and len(txt) <= 2)
+                if not is_chrome:
+                    words += len(txt.split())
+                    for para in sh.text_frame.paragraphs:
+                        for run in para.runs:
+                            pt = run.font.size.pt if run.font.size else None
+                            if pt is not None and pt < MIN_BODY_PT:
+                                problems.append(
+                                    f"slide {n}: {pt:.0f}pt text, under {MIN_BODY_PT}pt: "
+                                    f"{run.text.strip()[:46]!r}")
+            if sh.has_table:
+                for row in sh.table.rows:
+                    for cell in row.cells:
+                        words += len(cell.text.split())
+                        for para in cell.text_frame.paragraphs:
+                            for run in para.runs:
+                                pt = run.font.size.pt if run.font.size else None
+                                if pt is not None and pt < MIN_TABLE_PT:
+                                    problems.append(
+                                        f"slide {n}: {pt:.0f}pt table text, under "
+                                        f"{MIN_TABLE_PT}pt: {run.text.strip()[:40]!r}")
+
             label = (sh.text_frame.text.strip().split("\n")[0][:42]
                      if has_text(sh) else sh.__class__.__name__)
             # The footer and the slide number are meant to be down there.
@@ -90,6 +121,10 @@ def main() -> int:
                                 f"under the footer at {FOOTER_TOP_IN}")
             if has_text(sh) or sh.has_table or sh.__class__.__name__ == "Picture":
                 boxes.append((label, r))
+
+        if words > MAX_WORDS_PER_SLIDE:
+            problems.append(f"slide {n}: {words} words, over {MAX_WORDS_PER_SLIDE}. "
+                            f"The audience will read instead of listening")
 
         for i in range(len(boxes)):
             for j in range(i + 1, len(boxes)):

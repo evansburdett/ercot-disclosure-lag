@@ -27,43 +27,27 @@
 \maketitle
 
 \begin{abstract}
-ERCOT holds back unit-level market data such as generator offer curves, telemetry and
-dispatch detail, and publishes all of it sixty days later. We ask how much short-horizon
-predictive value sits behind that delay. We set the question up as a four-tier ablation.
-The task is to predict whether ERCOT's scarcity price adder will go above a threshold
-thirty minutes ahead, using T0 (public price and demand data), T1 (T0 plus public
-operational detail such as reserve levels), T2 (T1 plus the confidential data used as if
-it arrived instantly) and T3 (T1 plus the same confidential data lagged sixty days). The
-tiers differ only in what information they get. Features, splits, tuning budget and seeds
-are the same for all of them. Our preregistered analysis came out inconclusive, because
-its gap estimates change sign depending on the forecast horizon. That turned out to be a
-property of the model we had picked in advance, which gets worse as features are added. A
-second analysis using a better-specified model finds that the confidential data does help
-over a basic public baseline. The T2 minus T0 gap clears zero in eight of sixteen grid
-cells and is negative in none, with a 95\% interval of $[+0.118, +0.326]$ at the
-reference cell. But the sixty-day-old version of that same data does just as well: the T2
-minus T3 gap is indistinguishable from zero in every cell. So the delay seems to cost
-very little. Two other results qualify this. The advantage over public data that already
-includes reserve levels is not stable across the grid, and a simple persistence baseline
-is much harder to beat than the price-spike literature suggests. We then ran the whole ablation again at the horizon where a
-market participant actually commits money, the day-ahead bid deadline, changing only the
-information set. There every interval includes zero. Three further measurements say that
-is a limit of the estimator rather than an absence of information: in sample the tiers
-separate cleanly, 0.31 to 0.50 to 0.71; a feature that determines the label by
-construction is recovered exactly on its own but only at 0.86 once it sits among 113
-others; and scrambling the confidential data in time roughly doubles out-of-sample
-performance, so the hidden block is not inert but actively misleading. To find out why,
-we asked a better-powered question on all 13,463 operating hours rather than the 150
-spike intervals: can a public observer reconstruct how generators bid? Within a stable
-regime the coarse shape of the market largely can be, 0.86 to 0.93 for the aggregates,
-while the fine structure cannot. Across ERCOT's January 2025 rule change, 18 of 41
-confidential features fall to negative $R^2$. The two halves of the hidden data fail for
-opposite reasons: what is inferable is redundant, and what is not inferable does not
-persist. On that reading the sixty-day lag is not the binding constraint, because the
-behaviour the disclosure encodes drifts faster than the disclosure window closes. Along
-the way we also measured ERCOT's own data retention and found that the confidential
-archive is deeper and easier to obtain than the public series it has to be compared
-against.
+ERCOT keeps unit-level market data secret, such as generator offer curves and dispatch
+detail, and publishes all of it sixty days later. We ask how much predictive value sits
+behind that delay. We set it up as a four-tier ablation on a single task, predicting
+whether ERCOT's scarcity price adder will exceed a threshold: T0 is public price and
+demand data, T1 adds public operational detail, T2 adds the confidential data as if it
+arrived instantly, and T3 adds the same data sixty days late. Only the information
+differs between tiers.
+
+Thirty minutes ahead, the confidential data helps. T2 minus T0 clears zero in eight of
+sixteen grid cells and in none negatively, $[+0.118, +0.326]$ at the reference cell. But
+the sixty-day-old version does just as well, and T2 minus T3 is indistinguishable from
+zero everywhere.
+
+We then repeat the whole study at the day-ahead bid deadline, where a participant
+actually commits money, changing only the information set. There nothing clears zero at
+all. Three further measurements show this is a limit of the estimator rather than an
+absence of information, the clearest being that scrambling the confidential data in time
+roughly doubles out-of-sample performance. Testing on all 13,463 operating hours instead
+of 150 spike intervals explains why: what a public observer can infer from the hidden
+record is redundant, and what cannot be inferred does not persist across ERCOT's January
+2025 rule change. On that reading the sixty-day lag is not the binding constraint.
 \end{abstract}
 
 \section{Introduction}
@@ -125,6 +109,24 @@ regularized linear model instead of the biggest model we could fit.
         non-stationary part, which is our account of why the day-ahead ablation finds
         nothing.
 \end{itemize}
+
+\paragraph{The findings in plain terms.}
+\begin{enumerate}
+  \item Half an hour ahead, the hidden data does carry real predictive value over a
+        basic public baseline.
+  \item Sixty days later it carries the same value. The delay destroys nothing we could
+        measure.
+  \item At the day-ahead bid deadline, which is where money is actually committed,
+        nothing we measured clears zero at all.
+  \item That day-ahead null is not an absence of information. In sample the tiers
+        separate cleanly, and scrambling the hidden data makes the forecast better, so
+        the data is not inert but misleading.
+  \item The reason is that the hidden record splits in two. The part a public observer
+        could already infer is redundant, and the part they could not infer does not
+        survive ERCOT's January 2025 rule change.
+  \item So the length of the disclosure lag is probably the wrong thing to argue about.
+        The behaviour it hides goes stale faster than the lag expires.
+\end{enumerate}
 
 We assume no background in power markets and define the domain terms as they come up.
 
