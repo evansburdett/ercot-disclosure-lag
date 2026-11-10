@@ -180,8 +180,8 @@ B.thresholds.forEach((t) => rows4.push([
 ]));
 s.addTable(rows4, Object.assign({ x: 0.9, y: 2.25, w: 11.6, colW: [5.2, 2.4, 1.8, 2.2],
   rowH: 0.55 }, TBL));
-claim(s, `Four lines, times four forecast distances, is ${B.grid.n_cells} separate runs of the whole study.`, 5.15);
-note(s, `So "8 of ${B.grid.n_cells}" later in this talk means eight of those ${B.grid.n_cells} runs. It does not mean eight spikes.`, 5.8);
+claim(s, "We use the top line: the worst 10% of shortage moments. That is 150 spikes to find.", 5.15);
+note(s, "The other three lines are there to check, later, that the answer does not depend on where we drew it.", 5.8);
 note(s, "Two columns because ERCOT changed its shortage pricing in January 2025.", 6.35);
 s.addNotes("The four distances are " + B.grid.horizons_minutes.join(", ") + " minutes ahead. If anyone asks where $2.97 comes from: it is the 90th percentile of the shortage price over the moments when there was one at all, measured separately on each side of the rule change.");
 
@@ -303,34 +303,37 @@ note(s, `Random guessing scores ${REF.base_rate.toFixed(4)}. Tested on ${B.split
 /* 10 -------------------------------------------------- models disagree */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
 s.addText("The two models disagree, and we say so", { placeholder: "title" });
-s.addImage({ path: path.join(FIG, "grid_T2_minus_T0.png"), x: 0.5, y: 1.5, w: 6.0, h: 3.44 });
-s.addImage({ path: path.join(FIG, "grid_lr_T2_minus_T0.png"), x: 6.8, y: 1.5, w: 6.0, h: 3.44 });
-s.addText(`The model we committed to before seeing any results. The secret data helps in ${cRF("T2-T0").positive} of the ${B.grid.n_cells} runs, and the answer flips depending on how far ahead you look.`,
-  { x: 0.5, y: 5.02, w: 6.0, h: 0.7, fontSize: 15, color: GRAY, isTextBox: true });
-s.addText(`The second model. It helps in ${cLR("T2-T0").positive} of the ${B.grid.n_cells} runs, and hurts in ${cLR("T2-T0").negative}.`,
-  { x: 6.8, y: 5.02, w: 6.0, h: 0.7, fontSize: 15, color: GRAY, isTextBox: true });
-claim(s, "The first model gets worse as we give it more information. That is the model memorising, not a fact about the data.", 5.75);
-note(s, "We chose it in advance, so its messy answer gets reported first and not buried.", 6.3);
+s.addText("Each square repeats the study at a different spike line and a different forecast distance. A black box means the secret data really helped there.",
+  { x: 0.5, y: 1.3, w: 12.3, h: 0.5, fontSize: 17, color: BLACK, isTextBox: true });
+s.addImage({ path: path.join(FIG, "grid_T2_minus_T0.png"), x: 0.5, y: 1.85, w: 5.9, h: 3.386 });
+s.addImage({ path: path.join(FIG, "grid_lr_T2_minus_T0.png"), x: 6.9, y: 1.85, w: 5.9, h: 3.386 });
+s.addText(`The model we picked in advance. Black in ${cRF("T2-T0").positive} squares, and the answer flips with the forecast distance.`,
+  { x: 0.5, y: 5.3, w: 5.9, h: 0.62, fontSize: 15, color: GRAY, isTextBox: true });
+s.addText(`The other model. Black in ${cLR("T2-T0").positive} squares, and never the wrong way.`,
+  { x: 6.9, y: 5.3, w: 5.9, h: 0.62, fontSize: 15, color: GRAY, isTextBox: true });
+claim(s, "The model we picked in advance gets worse as we feed it more. That is it memorising, not a fact about the data.", 5.98);
+s.addNotes("We chose that model before seeing any results, so its messy answer gets reported first and not buried. If asked: the squares are four spike lines by four forecast distances, 5 to 60 minutes.");
 
 /* 11 ------------------------------------------------------- the gaps */
 s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
 s.addText("Is the difference real, or could it be nothing?", { placeholder: "title" });
-const rows11 = [[head("Comparison"), head("Runs where the\ndifference is real"), head("Range at 30 minutes"), head("Answer")]];
+s.addText("Worst 10% of shortage moments, 30 minutes ahead, second model.",
+  { x: 0.9, y: 1.32, w: 11.6, h: 0.45, fontSize: 17, color: GRAY, isTextBox: true });
+const rows11 = [[head("Comparison"), head("What we got"), head("Answer")]];
 [["T2 minus T0", "T2-T0"], ["T3 minus T0", "T3-T0"], ["T2 minus T3", "T2-T3"]]
   .forEach(([label, key]) => {
     const c = cLR(key), r = gLR(key);
     rows11.push([
       { text: label, options: { bold: true } },
-      `${c.positive} of ${c.total} runs`,
       ivl(r),
       { text: c.positive > 0 ? "Real" : "Could be nothing", options: { bold: true } },
     ]);
   });
-s.addTable(rows11, Object.assign({ x: 0.9, y: 1.75, w: 11.6, colW: [3.0, 2.8, 3.2, 2.6], rowH: 0.78 },
-  TBL, { fontSize: 15 }));
-claim(s, "The secret data is worth something, and sixty days later it is still worth about the same.", 4.7);
-claim(s, "What the wait costs is too small to tell apart from nothing, in every single run.", 5.35);
-note(s, `Second model, 500 reshuffles of whole days, all ${B.grid.n_cells} runs reported rather than the best one.`, 6.0);
+s.addTable(rows11, Object.assign({ x: 1.6, y: 1.9, w: 10.2, colW: [3.2, 3.6, 3.4], rowH: 0.72 },
+  TBL, { fontSize: 16 }));
+claim(s, "The secret data is worth something, and sixty days later it is still worth about the same.", 4.9);
+claim(s, "What the wait costs cannot be told apart from nothing.", 5.5);
+note(s, "A range that straddles zero could just as easily be nothing. We repeated all three at the other spike lines and forecast distances, and nothing changed.", 6.1);
 s.addNotes("T2 minus T3 is the number the whole study was built to measure, and it is nothing everywhere.");
 
 /* 12 ------------------------------------------------- the day-ahead turn */
@@ -386,7 +389,7 @@ s.addTable([
    { text: `${(mo.ap_T0 || 0).toFixed(2)} then ${(mo.ap_T1 || 0).toFixed(2)} then ${(mo.ap_T2 || 0).toFixed(2)}`,
      options: { bold: true } },
    "The secret data really does carry a signal"],
-  ["Hide the right answer among 113 other inputs",
+  ["Hide the right answer among 113 inputs in all",
    { text: "1.00 on its own, 0.86 buried", options: { bold: true } },
    "A seventh of a perfect clue is lost in the crowd"],
   ["Scramble the secret data and train again",
@@ -407,7 +410,7 @@ s.addText("Do power plants bid the same way under the same conditions?",
 s.addText(points([
   `Tested on all ${C.bidding.n_hours.toLocaleString()} hours of the market, not just the ${C.reference.n_positive} spikes.`,
   "While the rules stay the same, the rough shape of the market can be worked out from public forecasts alone.",
-  `After ERCOT changed the rules in January 2025, ${C.bidding.n_across_break_negative} of ${C.bidding.n_features_scored} pieces do worse than guessing the average.`,
+  `After ERCOT changed the rules in January 2025, ${C.bidding.n_across_break_negative} of the ${C.bidding.n_features_scored} secret pieces do worse than guessing the average.`,
 ]), Object.assign({ x: 7.3, y: 2.5, w: 5.4, h: 3.4 }, BODY, { fontSize: 16, paraSpaceAfter: 14 }));
 note(s, "Each dot is one piece of the secret data. Below the dotted line means the pattern broke.", 6.32);
 s.addNotes("This is the answer to the question the four-level comparison could not reach.");
