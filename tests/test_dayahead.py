@@ -184,3 +184,35 @@ def test_day_with_no_eligible_vintage_is_dropped_not_backfilled():
     api = _FakeApi(["2024-06-08 09:00", "2024-06-09 11:00"])
     chosen = pick_vintages(api, "np3-565-cd", day, day, deadline_hour=10)
     assert day not in chosen
+
+
+def test_fallback_day_is_dropped_even_when_the_hour_25_row_is_gone():
+    """The forecast ingest collapsed each day onto a fixed 1..24 frame, which on a
+    fall-back day averaged the two 1am passes together and left no hour-25 row behind.
+    A guard that looks for that row therefore cannot see the problem in the forecast
+    frame, so the day has to be identified from the time zone database instead."""
+    from src.features.dayahead_tiers import _broadcast_hourly
+    day = pd.Timestamp("2024-11-03")          # clocks go back, 25 real hours
+    normal = pd.Timestamp("2024-11-05")
+    hourly = pd.DataFrame([
+        {"operating_day": d, "hour_ending": he, "val": 1.0}
+        for d in (day, normal) for he in range(1, 25)   # no hour 25 anywhere
+    ])
+    idx = pd.date_range("2024-11-03", "2024-11-05 23:55", freq="5min")
+    out = _broadcast_hourly(hourly, idx, "x_")
+    on_fallback = idx.normalize() == day
+    on_normal = idx.normalize() == normal
+    assert out.loc[on_fallback, "x_val"].isna().all(), "fall-back day must be dropped"
+    assert out.loc[on_normal, "x_val"].notna().all(), "a normal day must survive"
+
+
+def test_spring_forward_day_is_kept():
+    """The short day is not ambiguous: the hour simply does not exist, so there is
+    nothing to join wrongly and no reason to discard the other 23 hours."""
+    from src.features.dayahead_tiers import _broadcast_hourly
+    day = pd.Timestamp("2025-03-09")
+    hourly = pd.DataFrame([{"operating_day": day, "hour_ending": he, "val": 1.0}
+                           for he in range(1, 25)])
+    idx = pd.date_range("2025-03-09 03:00", "2025-03-09 23:55", freq="5min")
+    out = _broadcast_hourly(hourly, idx, "x_")
+    assert out["x_val"].notna().all()

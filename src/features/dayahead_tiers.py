@@ -32,6 +32,7 @@ from src.data.regimes import ORDC_CHANGE
 logger = logging.getLogger(__name__)
 
 DEADLINE_HOUR = 10
+ERCOT_TZ = "America/Chicago"
 HISTORY_WINDOWS = {"24h": pd.Timedelta(hours=24), "7d": pd.Timedelta(days=7)}
 HISTORY_COLS = ("rtorpa", "system_lambda", "prc", "rtolcap", "rtolhsl", "rtbp")
 RESERVE_COLS = ("prc", "rtolcap", "rtoffcap", "rtolhsl", "rtbp")
@@ -96,6 +97,22 @@ def calendar_features(index: pd.DatetimeIndex) -> pd.DataFrame:
     }, index=index)
 
 
+def _fallback_days(index: pd.DatetimeIndex) -> list[pd.Timestamp]:
+    """The days in ``index`` that have 25 wall-clock hours in ERCOT's local time.
+
+    Taken from the time zone database rather than from a calendar rule, so it stays
+    correct if the United States changes when the clocks go back. ERCOT settles on
+    Central time, and our timestamps are local wall-clock readings.
+    """
+    out = []
+    for day in pd.DatetimeIndex(sorted(index.normalize().unique())):
+        hours = pd.date_range(day, day + pd.Timedelta(hours=23, minutes=59),
+                              freq="h", tz=ERCOT_TZ)
+        if len(hours) == 25:
+            out.append(day)
+    return out
+
+
 def _broadcast_hourly(hourly: pd.DataFrame, target_index: pd.DatetimeIndex,
                       prefix: str) -> pd.DataFrame:
     """Map a per (operating_day, hour_ending) frame onto the five-minute grid.
@@ -111,22 +128,34 @@ def _broadcast_hourly(hourly: pd.DataFrame, target_index: pd.DatetimeIndex,
     merged.index = target_index
     out = merged.drop(columns=["operating_day", "hour_ending"])
 
-    # Daylight saving. ERCOT writes hour ending 25 on the autumn fall-back day, when the
-    # 1am hour happens twice, and skips an hour in spring. Our key is derived from
-    # wall-clock hour, so it can only produce 1..24: on a fall-back day both passes
-    # through the repeated hour would silently take the same row and the hour-25 row
-    # would go unused. Rather than join approximately we mark those days missing, so the
-    # usable mask drops them. It costs two days in 561 and removes the ambiguity.
+    # Daylight saving. On the autumn fall-back day the 1am hour happens twice, so the
+    # day has 25 real hours; ERCOT writes the second pass as hour ending 25. Our join key
+    # is a wall-clock hour and can only produce 1..24, so on such a day both passes would
+    # take the same row and one hour's true value would go unused. We refuse to join
+    # approximately and mark the affected days missing instead, which the usable mask then
+    # drops. Two separate causes have to be caught, because they leave different traces:
+    #
+    #   1. The target day is itself a fall-back day. This is the case for the forecast
+    #      frame, where the ingest collapsed the day onto a fixed 1..24 frame and averaged
+    #      the two 1am passes together, destroying the evidence. So we identify these days
+    #      from the time zone database rather than from the data.
+    #   2. A source day carrying an hour-25 row was shifted onto this day. This is the
+    #      case for the DAM frames, which are shifted by whole operating days, and there
+    #      the hour-25 row survives as evidence.
+    #
+    # Spring forward needs no handling: that day has 23 hours, the missing one keys to a
+    # row of NaN, and the five-minute grid has no intervals in it either.
+    bad_days: set[pd.Timestamp] = set(_fallback_days(target_index))
     if "hour_ending" in hourly.columns:
-        dst_days = set(hourly.loc[hourly["hour_ending"] > 24, "operating_day"])
-        if dst_days:
-            affected = target_index.normalize().isin(dst_days)
-            if affected.any():
-                logger.warning("daylight-saving fall-back on %s: marking %d intervals "
-                               "missing rather than joining them approximately",
-                               sorted(str(pd.Timestamp(d).date()) for d in dst_days),
-                               int(affected.sum()))
-                out.loc[affected, :] = np.nan
+        bad_days |= set(pd.Timestamp(d).normalize()
+                        for d in hourly.loc[hourly["hour_ending"] > 24, "operating_day"])
+    if bad_days:
+        affected = target_index.normalize().isin(bad_days)
+        if affected.any():
+            logger.warning("%sdaylight saving: marking %d intervals on %s missing rather "
+                           "than joining them approximately", prefix, int(affected.sum()),
+                           sorted(str(pd.Timestamp(d).date()) for d in bad_days))
+            out.loc[affected, :] = np.nan
     return out.add_prefix(prefix)
 
 
