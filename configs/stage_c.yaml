@@ -1,0 +1,92 @@
+# Stage C: the day-ahead bidding question.
+# Protocol fixed in docs/preregistration_stage_c.md before any fitting.
+# No horizon grid: the market sets the horizon at 14 to 38 hours.
+run:
+  name: stage_c
+  seed: 20261108
+  label: day-ahead study
+data:
+  start: '2024-05-23'
+  end: '2025-12-04'
+  disclosure_ingest_start: 2024-03-24
+  adder_years:
+  - 2024
+  - 2025
+  prc_valid_range:
+  - 0.0
+  - 25000.0
+target:
+  column: RTORPA
+  interval_minutes: 5
+  reference_tau: regime_q90
+grid:
+  tau:
+  - regime_q90
+  - regime_q95
+  - fixed_1
+  - fixed_10
+structural_break:
+  date: 2025-01-01
+  handling: per_regime_quantile_threshold
+splits:
+  train:
+  - 2024-05-23
+  - 2024-10-31
+  validation:
+  - 2024-11-01
+  - 2024-12-31
+  test:
+  - 2025-01-01
+  - 2025-12-04
+evaluation:
+  primary_metric: average_precision
+  report_base_rate: true
+  false_alarm_budget_per_week: 5
+  roc_auc_as_diagnostic_only: true
+  bootstrap:
+    n_boot: 500
+    block_hours: 24
+  gap_models:
+  - logistic_regression
+  - random_forest
+disclosure:
+  lag_days: 60
+  max_forward_fill_minutes: 17
+  snapshot_safety_minutes: 2
+  t3_safety_hours: 12
+models:
+  logistic_regression:
+    C:
+    - 0.01
+    - 0.1
+    - 1.0
+    - 10.0
+    class_weight: balanced
+    max_iter: 2000
+  random_forest:
+    n_estimators: 300
+    max_depth:
+    - 6
+    - 12
+    - null
+    min_samples_leaf:
+    - 5
+    - 20
+    class_weight: balanced_subsample
+  mlp:
+    epochs: 40
+    batch_size: 512
+    hidden:
+    - - 64
+      - 32
+    - - 128
+      - 64
+    lr:
+    - 0.001
+    - 0.0003
+permutation_importance:
+  n_repeats: 5
+  top_k: 25
+bid_deadline:
+  hour: 10
+  note: ERCOT day-ahead bids close at 10:00 on D-1; every feature must predate this
