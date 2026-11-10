@@ -33,3 +33,4 @@ reports/figures/*.png
 # Node (slide generator)
 node_modules/
 paper/report.pdf
+!paper/report_v1.pdf
