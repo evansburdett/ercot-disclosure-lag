@@ -191,7 +191,7 @@ too. We also report two fixed dollar thresholds. Four thresholds times four hori
 
 \subsection{The four tiers, and keeping the future out}
 
-\begin{table}[ht]
+\begin{table}[!htbp]
 \centering
 \small
 \begin{tabular}{llc}
@@ -343,7 +343,7 @@ At the reference cell the threshold is the per-regime 90th percentile, the horiz
 minutes, and the test set is the whole post-change regime, with 150 positive intervals out
 of 97{,}277 and a base rate of 0.00154.
 
-\begin{table}[ht]
+\begin{table}[!htbp]
 \centering
 \small
 \begin{tabular}{llrrr}
@@ -387,15 +387,30 @@ measuring the value of information. Taken at face value, our preregistered analy
 not support a clean information ordering, and we are reporting that as the primary result
 because that is what we committed to.
 
-\begin{figure}[ht]
+\begin{table}[!htbp]
 \centering
-\includegraphics[width=0.49\textwidth]{grid_T2_minus_T0.png}
-\includegraphics[width=0.49\textwidth]{grid_lr_T2_minus_T0.png}
-\caption{The $\mathrm{T2}-\mathrm{T0}$ gap across all sixteen grid cells. Left is the
-preregistered random forest, right is logistic regression. A black border means the 95\%
-interval clears zero. The left panel changes sign with the horizon; the right does not.}
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{4}{c}{Forecast horizon} \\
+\cmidrule(l){2-5}
+Spike threshold & 5 min & 15 min & 30 min & 60 min \\
+\midrule
+biggest 10\% & $-$ / $\cdot$ & $-$ / $+$ & $\cdot$ / $+$ & $+$ / $+$ \\
+biggest 5\%  & $\cdot$ / $\cdot$ & $+$ / $\cdot$ & $\cdot$ / $\cdot$ & $+$ / $+$ \\
+over \$1     & $-$ / $+$ & $-$ / $\cdot$ & $+$ / $+$ & $\cdot$ / $+$ \\
+over \$10    & $-$ / $\cdot$ & $\cdot$ / $\cdot$ & $\cdot$ / $\cdot$ & $+$ / $+$ \\
+\bottomrule
+\end{tabular}
+\caption{$\mathrm{T2}-\mathrm{T0}$ across all 16 grid cells, as
+\emph{random forest / logistic regression}. $+$ means the 95\% interval clears zero
+positively, $-$ means it clears zero negatively, and $\cdot$ means it contains zero. The
+preregistered random forest comes out $+$ in 5 cells and $-$ in 5, and every one of its
+negatives sits at 5 or 15 minutes while its positives sit at 60. Logistic regression is
+$+$ in 8 and $-$ in none. A quantity that is significantly negative at five minutes and
+significantly positive at sixty is not measuring the value of information.}
 \label{fig:grids}
-\end{figure}
+\end{table}
 
 \paragraph{Under logistic regression it becomes coherent.}
 Recomputing the gaps from logistic-regression scores, with everything else held the same,
@@ -425,9 +440,9 @@ beats it at every threshold. The best one is the random forest on T0$'$ at 0.166
 times the base rate, so day-ahead load, wind and solar forecasts plus the calendar do
 genuinely carry scarcity signal.
 
-\begin{figure}[ht]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.92\textwidth]{stage_c_gaps.png}
+\includegraphics[width=0.95\textwidth]{stage_c_gaps.png}
 \caption{Day-ahead tier gaps. Nothing clears zero in either direction.}
 \label{fig:stage_c_gaps}
 \end{figure}
@@ -477,11 +492,13 @@ forecasts to each hidden feature across all 13,463 operating hours, which is nin
 the evidence the spike study has. Two targets that public forecasts reproduce by definition
 are excluded, leaving 41.
 
-\begin{figure}[ht]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.84\textwidth]{bidding_structure.png}
-\caption{Out-of-sample $R^2$ predicting each confidential feature from public forecasts
-alone, within the later regime and across the January 2025 change.}
+\includegraphics[width=0.8\textwidth]{bidding_scatter.png}
+\caption{Out-of-sample $R^2$ predicting each hidden feature from public forecasts alone.
+Each dot is one of the 41 features. The horizontal axis is how well we can predict it
+inside the later regime, and the vertical axis how well that still holds across the
+January 2025 change. Dots below the diagonal lost something at the break.}
 \label{fig:bidding}
 \end{figure}
 
@@ -597,7 +614,7 @@ predictable.
 \section{Glossary}
 \label{app:glossary}
 
-\begin{table}[ht]
+\begin{table}[!htbp]
 \centering
 \small
 \begin{tabular}{p{0.26\linewidth}p{0.66\linewidth}}
