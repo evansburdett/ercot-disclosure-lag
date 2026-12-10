@@ -9,7 +9,7 @@ chat window.
 | Deliverable | Due | Status |
 |---|---|---|
 | Presentation | **Nov 10** | two decks ready, pick one on the day. See below. |
-| Written report | **Dec 10** | `paper/report_v2.pdf`, 19 pages, builds clean |
+| Written report | **Dec 10, 11:59pm** | `paper/report_final.tex` -> Overleaf. 15 pts, pdf upload, **each member submits separately**. Template, 8-page target and the AI-authorship policy are in `docs/report_master_prompt.md`. |
 
 ## Which deck to present
 
