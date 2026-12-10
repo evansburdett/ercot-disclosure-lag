@@ -66,8 +66,6 @@ why: the part of the hidden record a public observer could work out anyway is re
 and the part they could not work out does not survive ERCOT's January 2025 rule change. If
 that is right, the 60-day lag is not what is holding anyone back.
 
-\vspace{0.5em}
-\noindent\textbf{Code:} \url{https://github.com/evansburdett/ercot-disclosure-lag}
 \end{abstract}
 
 \section{Introduction}
@@ -308,10 +306,6 @@ load, wind and solar output and day-ahead prices. The hidden tiers come from the
 SCED Disclosure. The day-ahead study adds the hourly forecasts, the outage capacity
 report, and the 60-Day DAM Disclosure, which is 621 days with no missing days, reduced to
 43 hourly system-level features. About 11\,GB in all.
-
-Everything we ran is in the repository linked above: the ingest, the feature pipeline, the
-preregistration and its amendments, and the scripts that produce every number and figure
-in this paper. \texttt{make all} reproduces the 30-minute study from cached downloads.
 
 Both ends of the window are forced rather than chosen. T3 at time $t$ needs the disclosure
 for day $t-60$, and that archive starts on 2024-03-24, so the earliest prediction time

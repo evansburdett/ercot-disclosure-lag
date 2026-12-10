@@ -36,3 +36,4 @@ reports/figures/*.png
 node_modules/
 paper/report.pdf
 !paper/report_v1.pdf
+docs/report_master_prompt.md
