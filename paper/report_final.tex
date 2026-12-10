@@ -5,6 +5,11 @@
 % \usepackage[preprint,nonatbib]{project}. project.sty is NOT in this repository; drop
 % this file in as main.tex on Overleaf, where the instructor's own copy lives.
 %
+% UPLOAD THE FIGURES. The four PNGs this file includes must go into the template's
+% Figure/ folder on Overleaf or they silently do not render:
+%   grid_T2_minus_T0.png  grid_lr_T2_minus_T0.png  stage_c_gaps.png
+%   bidding_structure.png
+%
 % Target length is 8 pages of body. The reference list may run over; only one page of it
 % counts toward the limit. Longer material that did not survive the cut is in the
 % appendix, which also does not count.
@@ -25,7 +30,7 @@
 % \usepackage{microtype}  % in the course template; cosmetic, absent locally
 \usepackage{graphicx}
 \usepackage[round,authoryear]{natbib}
-\graphicspath{{../reports/figures/}}
+\graphicspath{{Figure/}{figures/}{../reports/figures/}}
 
 \title{Measuring the Information Value of ERCOT's 60-Day Disclosure Lag}
 
@@ -43,23 +48,23 @@
 \maketitle
 
 \begin{abstract}
-ERCOT keeps unit-level market data secret, such as generator offer curves and dispatch
-detail, and publishes all of it sixty days later. We ask how much predictive value sits
-behind that delay. We set it up as a four-tier ablation on a single task, predicting
-whether ERCOT's scarcity price adder will exceed a threshold: T0 is public price and
-demand data, T1 adds public operational detail, T2 adds the confidential data as if it
-arrived instantly, and T3 adds the same data sixty days late. Only the information
-differs between tiers. Thirty minutes ahead, the confidential data helps: T2 minus T0
-clears zero in eight of sixteen grid cells and in none negatively, $[+0.118, +0.326]$ at
-the reference cell. But the sixty-day-old version does just as well, and T2 minus T3 is
-indistinguishable from zero everywhere. Repeating the whole study at the day-ahead bid
-deadline, where a participant actually commits money, nothing clears zero at all. Three
-further measurements show this is a limit of the estimator rather than an absence of
-information, the clearest being that scrambling the confidential data in time roughly
-doubles out-of-sample performance. Testing on all 13,463 operating hours instead of 150
-spike intervals explains why: what a public observer can infer from the hidden record is
-redundant, and what cannot be inferred does not persist across ERCOT's January 2025 rule
-change. On that reading the sixty-day lag is not the binding constraint.
+ERCOT hides what each generator offers into the market and then publishes all of it 60
+days later. We wanted to know how much a forecaster actually loses by having to wait. We
+set it up as an ablation over four tiers of information, all predicting the same thing,
+which is whether ERCOT's scarcity adder goes above a threshold. T0 is public price and
+demand data, T1 adds public operational detail, T2 adds the hidden data as if it showed up
+instantly, and T3 adds the same data 60 days late. Only the information changes between
+tiers. At 30 minutes ahead the hidden data does help: T2 minus T0 clears zero in 8 of 16
+grid cells and in none the other way, $[+0.118, +0.326]$ at our reference cell. But the
+60-day-old copy does just as well, and T2 minus T3 is indistinguishable from zero
+everywhere we looked. We then ran the whole thing again at the day-ahead bid deadline,
+which is where a trader actually commits money, and there nothing clears zero at all.
+Three checks say that is our estimator failing rather than the information being absent.
+The clearest one is that scrambling the hidden data in time roughly doubles out-of-sample
+performance. Testing on all 13,463 operating hours instead of 150 spike intervals tells us
+why: the part of the hidden record a public observer could work out anyway is redundant,
+and the part they could not work out does not survive ERCOT's January 2025 rule change. If
+that is right, the 60-day lag is not what is holding anyone back.
 \end{abstract}
 
 \section{Introduction}
@@ -67,62 +72,54 @@ change. On that reading the sixty-day lag is not the binding constraint.
 Electricity cannot be stored cheaply at grid scale, so supply has to match demand second
 by second. ERCOT runs the grid and wholesale market for most of Texas, and keeps that
 balance by running a Security-Constrained Economic Dispatch (SCED) every few minutes.
-Each generator submits an \emph{offer curve} saying how much power it will sell and at
-what price, and ERCOT picks the cheapest combination that meets demand. When spare
-capacity gets short, the energy price on its own is not enough to make generators want to
-be available, so ERCOT adds a \emph{scarcity adder} computed from an Operating Reserve
-Demand Curve (ORDC). The online part of that adder is published as \texttt{RTORPA}, and
-it is what we predict.
+Each generator submits an offer curve saying how much power it will sell and at what
+price, and ERCOT picks the cheapest mix that meets demand. When spare capacity runs low,
+the energy price on its own is not enough to make generators want to be available, so
+ERCOT adds a scarcity adder on top, computed from an Operating Reserve Demand Curve
+(ORDC). The online part of that adder gets published as \texttt{RTORPA}. That is what we
+predict.
 
-Offer curves are commercially sensitive, so ERCOT keeps them confidential and republishes
-them in full sixty days later, in the 60-Day SCED Disclosure. That puts market
-participants in an unusual position for a forecasting problem. Everyone sees the data
-eventually, but only long after they could have used it. Our question follows directly:
-how much short-horizon predictive value is sitting behind that sixty-day delay?
+Offer curves are commercially sensitive, so ERCOT keeps them secret and then republishes
+every one of them 60 days later in the 60-Day SCED Disclosure. That puts market
+participants in an odd spot for a forecasting problem. Everybody gets the data eventually,
+but only long after they could have done anything with it. So the question we asked is how
+much short-horizon predictive value is sitting behind that 60-day wait.
 
-We answer it with a nested ablation over four information tiers. Three differences do the
-work. $\mathrm{T2}-\mathrm{T0}$ is what the hidden information is worth in principle,
-$\mathrm{T3}-\mathrm{T0}$ is what someone could actually get today from public archives,
-and $\mathrm{T2}-\mathrm{T3}$ is what the delay destroys. Because the tiers are nested and
-nothing but the available information changes between them, a difference has to come from
-information rather than from model capacity. That is also why we start with a regularized
-linear model instead of the biggest model we could fit.
+We answer it by nesting four tiers of information and comparing them. Three differences do
+the work. $\mathrm{T2}-\mathrm{T0}$ is what the hidden data is worth in principle,
+$\mathrm{T3}-\mathrm{T0}$ is what you could actually get today out of the public archive,
+and $\mathrm{T2}-\mathrm{T3}$ is what the delay costs you. Because the tiers are nested and
+nothing except the available information changes between them, any difference has to come
+from information and not from model capacity. That is also why we started with a
+regularized linear model instead of the biggest thing we could fit.
 
-\paragraph{The findings in plain terms.}
+\paragraph{What we found, in plain terms.}
 \begin{enumerate}
-  \item Half an hour ahead, the hidden data does help. A model that can see it forecasts
-        price spikes better than one that cannot.
-  \item Sixty days later it helps just as much. The delay destroys nothing we could
-        measure.
-  \item At the day-ahead bid deadline, where money is actually committed, nothing we
-        measured was bigger than the noise.
-  \item That is not the same as there being nothing there. In sample the model uses the
-        hidden data heavily, and scrambling it makes the forecast \emph{better}, so the
-        data is not useless but actively misleading.
-  \item The reason is that the hidden record splits in two. What a public observer could
-        have inferred anyway is redundant, and what they could not infer stops holding
-        after ERCOT's January 2025 rule change.
-  \item So the length of the sixty-day wait is probably the wrong thing to argue about.
-        The behaviour it hides goes stale faster than the wait runs out.
+  \item Half an hour out, the hidden data helps. A model that can see it forecasts spikes
+        better than one that cannot.
+  \item 60 days later it helps just as much. The wait costs nothing we could measure.
+  \item At the day-ahead bid deadline, which is where money actually gets committed,
+        nothing we measured was bigger than the noise.
+  \item That is not the same as there being nothing there. In sample the model leans on
+        the hidden data heavily, and scrambling it makes the forecast better, so the data
+        is not useless. It is misleading.
+  \item The reason is that the hidden record splits in two. The half a public observer
+        could have worked out anyway tells them nothing new, and the half they could not
+        work out stops holding after ERCOT changed its rules in January 2025.
+  \item So arguing about the length of the 60-day wait is probably arguing about the
+        wrong thing. What it hides goes stale faster than the wait runs out.
 \end{enumerate}
 
-\paragraph{Contributions.}
-\begin{itemize}
-  \item A four-tier ablation separating the predictive value of confidential market data
-        from the value of model capacity, with a 95\% interval on every tier gap from a
-        paired block bootstrap over whole days, which keeps the strong time clustering of
-        scarcity events intact.
-  \item A preregistered protocol with every deviation written down as a dated amendment,
-        including two made after a first look at test results.
-  \item The same ablation repeated at the day-ahead bid deadline, changing only the
-        information set so the two studies stay comparable.
-  \item A dilution ladder measuring what our own apparatus can recover, which puts a floor
-        under how a null tier gap can honestly be read.
-  \item A better-powered test of whether the confidential bidding record is
-        reconstructable from public forecasts, run on 13,463 operating hours rather than
-        150 spike intervals, which is our account of why the day-ahead ablation finds
-        nothing.
-\end{itemize}
+\paragraph{What we contribute.}
+A four-tier ablation that separates the value of the hidden data from the value of model
+capacity, with a 95\% interval on every gap from a paired block bootstrap over whole days.
+A preregistered protocol with every deviation written down as a dated amendment, including
+two we made after a first look at test results. The same ablation run again at the
+day-ahead bid deadline, changing only what the model is allowed to know. A dilution ladder
+that measures what our own apparatus can recover, which puts a floor under how we are
+allowed to read a null. And a better-powered test of whether the hidden bidding record can
+be reconstructed from public forecasts, run on 13,463 operating hours instead of 150 spike
+intervals, which is our explanation for why the day-ahead ablation finds nothing.
 
 We assume no background in power markets. Appendix~\ref{app:glossary} defines every
 recurring term of art in plain words.
@@ -169,7 +166,7 @@ its behavioural effect, with an uncertainty interval attached.
 \section{Method}
 \label{sec:method}
 
-\subsection{Target, label and horizon}
+\subsection{What we predict}
 
 The target is ERCOT's Real-Time On-Line Reserve Price Adder, \texttt{RTORPA}, in \$/MWh.
 We set prediction up as binary classification,
@@ -177,26 +174,26 @@ We set prediction up as binary classification,
 y(t) = \mathbf{1}\!\left[\texttt{RTORPA}(t+h) > \tau\right],
 \end{equation}
 where $t$ indexes five-minute intervals and $h$ is the horizon in intervals. We predict
-the adder rather than a nodal price because a nodal price moves with local transmission
-congestion as well as system-wide scarcity, while the adder isolates the latter.
+the adder instead of a nodal price because a nodal price moves with local transmission
+congestion as well as system-wide scarcity, and we only want the second thing.
 
-We use $h = 6$, thirty minutes ahead. We chose it by measuring a persistence baseline
-that scores each interval by the \emph{current} adder. That baseline gets average
-precision 0.91 at five minutes, 0.75 at fifteen, 0.58 at thirty and 0.29 at sixty. At
-five minutes the trivial rule is already close to perfect, so every tier would look the
-same and the ablation would tell us nothing. Thresholds are quantiles of the
-\emph{nonzero} adder, since the adder is exactly zero in most intervals and any
-unconditional quantile would also be zero. We report fixed dollar thresholds as well,
-giving four thresholds by four horizons, sixteen cells in all.
+We use $h=6$, so 30 minutes ahead. We picked that by measuring a persistence baseline that
+just scores each interval by the current adder. That baseline gets average precision 0.91
+at five minutes, 0.75 at fifteen, 0.58 at thirty and 0.29 at sixty. At five minutes the
+trivial rule is already almost perfect, so every tier would look the same and the whole
+ablation would tell us nothing. Thresholds are quantiles of the nonzero adder, because the
+adder is exactly zero in most intervals and any unconditional quantile would come out zero
+too. We also report two fixed dollar thresholds. Four thresholds times four horizons gives
+16 cells, and we report all of them.
 
-\subsection{The four information tiers, and leakage discipline}
+\subsection{The four tiers, and keeping the future out}
 
 \begin{table}[ht]
 \centering
 \small
 \begin{tabular}{llc}
 \toprule
-Tier & Information available & Available in real time? \\
+Tier & What it can see & Available in real time? \\
 \midrule
 T0 & Prices and adders, system load, wind, solar, day-ahead prices, calendar & Yes \\
 T1 & T0 plus reserve levels, online capability, ramp headroom & Yes \\
@@ -204,96 +201,98 @@ T2 & T1 plus confidential 60-day disclosure, used as if instant & No \\
 T3 & T1 plus the same confidential features, 60 days old & Yes \\
 \bottomrule
 \end{tabular}
-\caption{The four tiers. T2 is an upper bound, since it is not achievable in real time.}
+\caption{The four tiers. T2 is an upper bound, since nobody can actually have it.}
 \label{tab:tiers}
 \end{table}
 
-T2 and T3 use the 60-Day SCED Disclosure, one row per generating resource per interval,
-reduced at ingest to about fifty system-level features: summed operating limits, ramp
-headroom, ancillary-service obligations, and a supply stack giving the megawatts offered
-at or below each of several price thresholds, rebuilt from the hidden thirty-five-point
-offer curves.
+T2 and T3 come from the 60-Day SCED Disclosure, which gives one row per generating
+resource per interval. We reduce that at ingest to about fifty system-level features:
+summed operating limits, ramp headroom, ancillary-service obligations, and a supply stack
+giving the megawatts offered at or below each of several prices, rebuilt out of the hidden
+35-point offer curves.
 
 Every feature has to be knowable at prediction time $t$ given real publication latency,
-not merely timestamped before $t$. Two consequences are easy to get wrong. First, the
-disclosure is published at fifteen-minute cadence and the sampled SCED run executes
-fifteen to thirty-five seconds \emph{after} the boundary it is stamped with, so a
-prediction made at that boundary cannot use the block stamped with it; we use the most
-recent block that provably finished before $t$, which makes T2 slightly conservative.
-Second, \texttt{RTORPA}$(t)$ is itself public at time $t$, so T0 includes it and its
-history. Had we left it out, T0 would have been weaker than the trivial persistence rule
-and every gap would have looked bigger than it is. The leakage rules are enforced by
-automated tests rather than by convention.
+not just timestamped before $t$. Two things here are easy to get wrong and we got them
+wrong first. The disclosure is published on a 15-minute cadence, and the sampled SCED run
+executes 15 to 35 seconds \emph{after} the boundary it is stamped with, so a prediction
+made at that boundary cannot legally use the block stamped with it. We use the most recent
+block that provably finished before $t$, which makes T2 slightly conservative, and that is
+the safe direction for an upper bound. Second, \texttt{RTORPA}$(t)$ is already public at
+time $t$, so T0 gets it and its history. If we had left it out, T0 would have been weaker
+than the trivial persistence rule and every gap would have looked bigger than it really
+is. Automated tests enforce these rules rather than us remembering to.
 
-\subsection{Models, evaluation and the structural break}
+\subsection{Models, scoring, and the rule change}
 
-Each tier is fitted with a regularized logistic regression, a decision tree, a random
-forest and a small PyTorch multilayer perceptron, under the same feature pipeline,
-time-based splits and tuning budget. We start with simple models on purpose: if a linear
-model on T2 beats a random forest on T0, the gain has to come from information and not
-from capacity.
+Each tier gets a regularized logistic regression, a decision tree, a random forest and a
+small PyTorch MLP, all on the same feature pipeline, the same time-based splits and the
+same tuning budget. We started simple on purpose. If a linear model on T2 beats a random
+forest on T0, the gain has to be information and not capacity.
 
-The main metric is average precision (PR-AUC) on the spike class. We report the base rate
-next to every PR-AUC, because at a base rate near 0.0015 the no-skill point is 0.0015 and
-not 0.5. We report ROC-AUC only as a diagnostic, since this class balance flatters it: in
-our results it exceeds 0.99 for models whose PR-AUC is under 0.15. Every tier gap gets a
-95\% interval from a paired block bootstrap resampling whole twenty-four-hour blocks,
-using the same blocks for every tier. Blocks matter because scarcity clusters hard: if one
-interval is a spike, the interval five minutes later is a spike with probability 0.81,
-which is 528 times the base rate. Resampling individual rows would treat one episode as
-many independent observations.
+Our main metric is average precision (PR-AUC) on the spike class, and we print the base
+rate next to every PR-AUC, because at a base rate near 0.0015 the no-skill point is 0.0015
+and not 0.5. We report ROC-AUC only as a diagnostic, since this class balance flatters it
+badly: in our results it goes above 0.99 for models whose PR-AUC is under 0.15. Every gap
+gets a 95\% interval from a paired block bootstrap that resamples whole 24-hour blocks,
+using the same blocks for every tier. Whole days matter here because scarcity clumps. If
+one interval is a spike, the interval five minutes later is a spike with probability 0.81,
+which is 528 times the base rate. Resampling single rows would treat one long episode as a
+pile of independent observations and make our intervals far too narrow.
 
 In January 2025 ERCOT changed the ORDC parameters, so the same physical tightness now
 produces a different adder. The share of intervals with a nonzero adder drops from 3.41\%
-to 1.54\%, and the ninetieth percentile of the nonzero adder from \$2.97 to \$0.51. Our
-main label therefore applies the same percentile rule \emph{within each regime}, so that
-``scarcity'' means the same statistical event on both sides. We train and tune entirely
-before the change and evaluate entirely after it, which asks whether the information
-value survives a change in market rules.
+to 1.54\%, and the 90th percentile of the nonzero adder drops from \$2.97 to \$0.51. So our
+main label applies the same percentile rule within each regime, which keeps ``scarcity''
+meaning the same statistical event on both sides. We train and tune entirely before the
+change and test entirely after it. That is a harder test than it sounds, and it is on
+purpose: it asks whether the information value survives a change in the rules.
 
 Four validity checks run before we interpret anything: a leak canary that injects a
-feature built from the outcome interval; a shuffle control permuting the confidential
-features in time; in-sample monotonicity requiring $\mathrm{T2} \ge \mathrm{T1} \ge
-\mathrm{T0}$ at fixed capacity; and timestamp-alignment tests. We fixed the split dates,
-thresholds, horizon grid, metric, tuning budget and the full list of results to report in
-writing, and committed that to version control before fitting. Amendments are recorded
-with dates and reasons; two were made after a first look at test-window results, which is
-the unfavourable direction, so we say so.
+feature built from the outcome interval, a shuffle control that permutes the hidden
+features in time, an in-sample monotonicity check requiring $\mathrm{T2} \ge \mathrm{T1}
+\ge \mathrm{T0}$ at fixed capacity, and timestamp-alignment tests. We fixed the split
+dates, thresholds, horizon grid, metric, tuning budget and the full list of results to
+report in writing, and committed it to version control before fitting anything. Amendments
+are recorded with dates and reasons. Two of them were made after a first look at
+test-window results, which is the unfavourable direction, so we say so rather than quietly
+folding them in.
 
-\subsection{A second study at the day-ahead bid deadline}
+\subsection{Running it again at the bid deadline}
 \label{sec:method_c}
 
-The study above is a clean question but not where a participant commits money. ERCOT's
-day-ahead market closes at 10:00 on the day before the operating day. A trader who wants
-to be paid for a scarcity event must take a position before that deadline, and from that
-moment the position is fixed no matter what the next thirty-four hours bring. So the
-horizon at which the disclosure lag could cost someone money is a day, not thirty minutes.
+The study above is a clean question but it is not where anybody commits money. ERCOT's
+day-ahead market closes at 10:00 the day before the operating day. A trader who wants to
+get paid for a scarcity event has to take the position before that deadline, and from then
+on the position is fixed no matter what the next 34 hours do. So the horizon where the
+disclosure lag could actually cost somebody money is a day out, not 30 minutes.
 
-We run the whole ablation again with one thing changed: every feature must be knowable at
-10:00 on $D-1$. The label stays exactly what it was. Same target, thresholds, splits,
-models and seeds. Keeping the five-minute label was deliberate; an hourly target, which
-looks natural because day-ahead positions are hourly, leaves 17 training positives, 3
-validation and 26 test, which is not enough to put an interval around a difference. The
-day-ahead tiers are written with primes: T0$'$ is day-ahead load, wind and solar forecasts
-for $D$ plus calendar and history to the deadline (40 features); T1$'$ adds the outage
-capacity forecast and reserve history (70); T2$'$ adds the day-ahead market disclosure for
-operating day $D-1$ (113); T3$'$ the same disclosure for $D-60$ (113).
+We ran the whole ablation again with one thing changed: every feature now has to be
+knowable at 10:00 on $D-1$. The label stays exactly what it was. Same target, thresholds,
+splits, models and seeds. We kept the five-minute label deliberately. Switching to an
+hourly target looks natural, since day-ahead positions are hourly, but we measured it and
+it leaves 17 training positives, 3 validation and 26 test, which is not enough to put an
+interval around anything. We write the day-ahead tiers with primes. T0$'$ is day-ahead
+load, wind and solar forecasts for $D$ plus calendar and history up to the deadline (40
+features), T1$'$ adds the outage capacity forecast and reserve history (70), T2$'$ adds
+the day-ahead market disclosure for operating day $D-1$ (113), and T3$'$ the same
+disclosure for $D-60$ (113).
 
-\paragraph{Why T2$'$ is a weaker upper bound than T2, and why it has to be.}
-T2 is a true immediate-disclosure counterfactual. There is no equivalent day-ahead,
-because day $D$'s offer curves \emph{do not exist} at 10:00 on $D-1$. Even a regulator who
-abolished the delay entirely could not hand them to a bidder, because they have not been
-written yet. The most recent record that could physically be disclosed is day $D-1$'s, so
-that is what T2$'$ uses. A null $\mathrm{T2}'-\mathrm{T3}'$ should be read with that in
-mind.
+\paragraph{T2$'$ is a weaker upper bound than T2, and the market does that, not us.}
+T2 is a true instant-disclosure counterfactual. There is no equivalent a day out, because
+day $D$'s offer curves \emph{do not exist} at 10:00 on $D-1$. Nobody has submitted them
+yet. Even a regulator who scrapped the 60-day delay entirely could not hand them to a
+bidder. The most recent bidding record that could physically be disclosed before the
+deadline is day $D-1$'s, so that is what T2$'$ uses, and a null
+$\mathrm{T2}'-\mathrm{T3}'$ has to be read with that in mind.
 
-A day-ahead forecast is republished many times, so for each product we take the latest
-vintage published at or before 10:00 on $D-1$ and discard the rest. This is the entire
-leakage control for the day-ahead study, so we audit it rather than assert it: the chosen
-vintage for all 2{,}244 product-day pairs is recorded with its publication time and its
-margin before the deadline, and every one cleared. Having committed in advance to a single
-model family once and had that commitment fail, we preregistered \emph{both} logistic
-regression and random forest as gap models here, to be reported whether or not they agree.
+A day-ahead forecast gets republished many times, so for each product we take the latest
+vintage published at or before 10:00 on $D-1$ and throw the rest away. That is the entire
+leakage control for this half of the study, so we audited it instead of asserting it: the
+chosen vintage for all 2{,}244 product-day pairs is recorded with its publication time and
+its margin, and every one of them cleared the deadline. Having already committed to a
+single model family once and had that blow up on us, we preregistered both logistic
+regression and random forest as gap models here, to be reported whether or not they
+agree.
 
 \section{Experiment}
 \label{sec:experiment}
@@ -301,40 +300,41 @@ regression and random forest as gap models here, to be reported whether or not t
 \subsection{Data}
 
 The target and reserve state come from ERCOT's annual ORDC adder archive at five-minute
-SCED resolution, and the public baseline from three further annual archives covering
-hourly load, wind and solar output and day-ahead prices. The confidential tiers come from
-the 60-Day SCED Disclosure. The day-ahead study adds the hourly forecasts, the outage
-capacity report, and the 60-Day DAM Disclosure (621 days, no missing days, reduced to 43
-hourly system-level features). About 11\,GB in all.
+SCED resolution, and the public baseline from three more annual archives covering hourly
+load, wind and solar output and day-ahead prices. The hidden tiers come from the 60-Day
+SCED Disclosure. The day-ahead study adds the hourly forecasts, the outage capacity
+report, and the 60-Day DAM Disclosure, which is 621 days with no missing days, reduced to
+43 hourly system-level features. About 11\,GB in all.
 
 Both ends of the window are forced rather than chosen. T3 at time $t$ needs the disclosure
-for day $t-60$ and that archive starts 2024-03-24, so the earliest prediction time with
-T3 coverage is 2024-05-23. At the other end the combined adder-and-reserves product stops
-on 2025-12-04, when ERCOT split it into products that no longer carry \texttt{RTORPA}.
-Training runs 2024-05-23 to 2024-10-31, validation to 2024-12-31, and the test window is
-2025-01-01 to 2025-12-04.
+for day $t-60$, and that archive starts on 2024-03-24, so the earliest prediction time
+with any T3 coverage is 2024-05-23. At the other end the combined adder-and-reserves
+product stops on 2025-12-04, when ERCOT split it into products that no longer carry
+\texttt{RTORPA}. We train on 2024-05-23 to 2024-10-31, tune on 2024-11-01 to 2024-12-31,
+and test on 2025-01-01 to 2025-12-04.
 
-\paragraph{Data availability turned out to be a finding.}
-Measured on 2026-11-08, ERCOT's rolling public products keep 5.5 days (the ORDC adder),
-7.5 days (load, wind, solar) and 31.5 days (resource outage capacity). The 60-Day SCED
-Disclosure keeps 959 days. The confidential archive is roughly thirty times deeper than
-the public series it has to be compared against. ERCOT archives what it reveals late and
-discards what it reveals immediately, so an outside researcher can study the hidden data
-more easily than the public data.
+\paragraph{Data availability turned into a finding.}
+Measured on 2026-11-08, ERCOT's rolling public products keep 5.5 days for the ORDC adder,
+7.5 days for load, wind and solar, and 31.5 days for resource outage capacity. The 60-Day
+SCED Disclosure keeps 959 days. The hidden archive is about thirty times deeper than the
+public series it has to be compared against. ERCOT archives what it reveals late and
+throws away what it reveals immediately, which means an outsider can study the hidden data
+more easily than the public data. We did not expect that going in.
 
-We record two data defects rather than repairing them. One interval has a physical
-responsive capability of $-675{,}037{,}184$\,MW against a median near $9{,}000$, which
-alone pulls the five-minute autocorrelation from 0.995 to $-0.000$; we set it missing.
-Another 52 of 202{,}752 intervals are absent from ERCOT's archive and we leave them as
-gaps. We do not interpolate either. Daylight saving costs a further five days of 561:
-our join key is a wall-clock hour-ending, which cannot represent the autumn fall-back
-day's twenty-five hours, so we mark those days missing rather than join approximately.
+We record two data defects instead of patching them. One interval reports a physical
+responsive capability of $-675{,}037{,}184$\,MW against a median near $9{,}000$, and that
+single value drags the five-minute autocorrelation of the series from 0.995 down to
+$-0.000$, so we set it missing. Another 52 of 202{,}752 intervals are simply absent from
+ERCOT's archive and we leave them as gaps. We do not interpolate either one. Daylight
+saving costs us another five days out of 561, because our join key is a wall-clock
+hour-ending and it cannot represent the 25 hours in an autumn fall-back day, so we mark
+those days missing rather than join them approximately.
 
-\subsection{Thirty-minute results}
+\subsection{Results at 30 minutes}
 
-At the reference cell the threshold is the per-regime ninetieth percentile, the horizon
-thirty minutes, and the test set the entire post-change regime, with 150 positive
-intervals in 97{,}277 and a base rate of 0.00154.
+At the reference cell the threshold is the per-regime 90th percentile, the horizon is 30
+minutes, and the test set is the whole post-change regime, with 150 positive intervals out
+of 97{,}277 and a base rate of 0.00154.
 
 \begin{table}[ht]
 \centering
@@ -355,29 +355,30 @@ T3 & logistic regression & 0.3903 & 253$\times$ & 0.994 \\
 T3 & random forest       & 0.2787 & 181$\times$ & 0.977 \\
 \bottomrule
 \end{tabular}
-\caption{Reference cell. The base rate is 0.00154, so the no-skill point is 0.0015 and
-not 0.5. ROC-AUC exceeds 0.97 for models whose PR-AUC is under 0.3, which is why we use
-it only as a diagnostic. The decision tree, omitted here, collapses to a constant
-prediction in 51 of 64 tier-cell combinations and is reported in the results files.}
+\caption{The reference cell. The base rate is 0.00154, so no-skill is 0.0015 and not 0.5.
+ROC-AUC goes above 0.97 for models whose PR-AUC is under 0.3, which is exactly why we only
+use it as a diagnostic. The decision tree is left out of this table because it collapses
+to a constant prediction in 51 of 64 tier-cell combinations.}
 \label{tab:reference}
 \end{table}
 
-Two things matter more than any single number. First, the logistic regression results are
-monotone in information exactly as the hypothesis predicts: 0.204 for T0, 0.357 for T1,
-0.412 for T2. The random forest is not; it scores \emph{higher} on T0 (0.316) than on T2
-(0.255). A forest that gets worse as information is added is overfitting. Second, the
-models beat the persistence baseline only at the longer horizons: across the grid the
-best logistic model beats persistence in exactly the eight cells at $h=6$ and $h=12$, and
-in none of the eight at $h=1$ and $h=3$.
+Two things in that table matter more than any single number. The logistic regression
+results come out monotone in information, which is what the hypothesis predicts: 0.204 for
+T0, 0.357 for T1, 0.412 for T2. The random forest does not. It scores \emph{higher} on T0
+(0.316) than on T2 (0.255), and a forest that gets worse as you give it more information
+is overfitting. The other thing is that our models only beat the persistence baseline at
+the longer horizons. Across the grid the best logistic model beats persistence in exactly
+the eight cells at $h=6$ and $h=12$, and in none of the eight at $h=1$ and $h=3$.
 
 \paragraph{The preregistered analysis is inconclusive, and we report it first.}
-The preregistration fixed the random forest as the model whose scores go into the gap
-bootstrap. Doing that gives an incoherent picture: for $\mathrm{T2}-\mathrm{T0}$, five
-cells are significantly negative, five significantly positive and six include zero, with
-the negatives at the shortest horizons and the positives at the longest. A quantity that
-is significantly negative at five minutes and significantly positive at sixty is not
-measuring the value of information. Taken at face value, the preregistered analysis does
-not support a clean information ordering.
+We had fixed the random forest in advance as the model whose scores go into the gap
+bootstrap. Doing that gives an incoherent picture. For $\mathrm{T2}-\mathrm{T0}$, five
+cells come out significantly negative, five significantly positive and six include zero,
+with the negatives at the shortest horizons and the positives at the longest. A quantity
+that is significantly negative at five minutes and significantly positive at sixty is not
+measuring the value of information. Taken at face value, our preregistered analysis does
+not support a clean information ordering, and we are reporting that as the primary result
+because that is what we committed to.
 
 \begin{figure}[ht]
 \centering
@@ -389,33 +390,33 @@ interval clears zero. The left panel changes sign with the horizon; the right do
 \label{fig:grids}
 \end{figure}
 
-\paragraph{Under logistic regression a coherent picture appears.}
-Recomputing the gaps from logistic-regression scores, everything else held the same,
-$\mathrm{T2}-\mathrm{T0}$ clears zero positively in eight of sixteen cells and negatively
-in none, and the same holds for $\mathrm{T3}-\mathrm{T0}$. At the reference cell the
-intervals are $[+0.118, +0.326]$ and $[+0.077, +0.317]$. Two qualifications.
-$\mathrm{T2}-\mathrm{T1}$ is positive in only three cells and negative in three others,
-so the advantage of confidential data over public data that already has reserve levels is
-not stable. And $\mathrm{T2}-\mathrm{T3}$ clears zero in \emph{no} cell in either
-direction: we find no evidence that contemporaneous access beats access delayed by sixty
-days. We added this analysis after seeing the preregistered result and report it as a
-secondary robustness check for that reason; only the model whose scores enter the
-bootstrap differs, and it differs identically for all four tiers.
+\paragraph{Under logistic regression it becomes coherent.}
+Recomputing the gaps from logistic-regression scores, with everything else held the same,
+$\mathrm{T2}-\mathrm{T0}$ clears zero positively in 8 of 16 cells and negatively in none,
+and $\mathrm{T3}-\mathrm{T0}$ does the same. At the reference cell those are
+$[+0.118, +0.326]$ and $[+0.077, +0.317]$. Two qualifications go with that.
+$\mathrm{T2}-\mathrm{T1}$ is positive in only three cells and negative in three others, so
+the advantage of the hidden data over public data that already knows reserve levels is not
+stable. And $\mathrm{T2}-\mathrm{T3}$ clears zero in \emph{no} cell in either direction.
+We find no evidence that getting the data immediately beats getting it 60 days late. We
+added this analysis after seeing the preregistered result, so we report it as a secondary
+robustness check. Only the model whose scores go into the bootstrap changed, and it changed
+identically for all four tiers.
 
-\subsection{Day-ahead results}
+\subsection{Results a day ahead}
 \label{sec:results_c}
 
-Every one of the forty intervals includes zero: both gap models, all four thresholds, all
+Every one of the 40 intervals includes zero. Both gap models, all four thresholds, all
 five preregistered gaps. At the reference threshold under logistic regression,
 $\mathrm{T2}'-\mathrm{T0}'$ is $[-0.055, +0.108]$, $\mathrm{T3}'-\mathrm{T0}'$ is
 $[-0.054, +0.034]$, and $\mathrm{T2}'-\mathrm{T3}'$ is $[-0.032, +0.102]$.
 
-Persistence stops being the thing to beat. Using the adder as it stood at the bid
+Persistence stops being the thing to beat out here. Using the adder as it stood at the bid
 deadline, it collapses to the base rate exactly, 0.0016 against 0.0016. Yesterday
-morning's adder says nothing whatever about tomorrow, and every fitted model beats it at
-every threshold. The best is the random forest on T0$'$ at 0.166, or 107 times the base
-rate, so day-ahead load, wind and solar forecasts plus the calendar genuinely do carry
-scarcity signal.
+morning's adder tells you nothing whatsoever about tomorrow, and every model we fitted
+beats it at every threshold. The best one is the random forest on T0$'$ at 0.166, or 107
+times the base rate, so day-ahead load, wind and solar forecasts plus the calendar do
+genuinely carry scarcity signal.
 
 \begin{figure}[ht]
 \centering
@@ -424,49 +425,50 @@ scarcity signal.
 \label{fig:stage_c_gaps}
 \end{figure}
 
-\subsection{Why the day-ahead null is not evidence of absence}
+\subsection{Why we do not think that null means what it looks like}
 \label{sec:not_absence}
 
-Three measurements say the information is present and the estimator cannot keep hold of
-it. We report them together because any one alone would be easy to dismiss.
+Three measurements say the information is there and our estimator cannot hold onto it. We
+report them together because any one of them on its own would be easy to wave away.
 
 \paragraph{In sample, the tiers separate cleanly.}
-Holding capacity fixed at weak regularization, in-sample average precision rises T0$'$
-0.307, T1$'$ 0.497, T2$'$ 0.713. The confidential block adds more in sample than the
-entire public operational tier does.
+Holding capacity fixed at weak regularization, in-sample average precision goes T0$'$
+0.307, T1$'$ 0.497, T2$'$ 0.713. The hidden block adds more in sample than the entire
+public operational tier does.
 
-\paragraph{A perfect feature only survives at 0.86 once it is buried.}
-The leak canary injects the ratio of the adder to its threshold, when the label is by
-construction that ratio exceeding one. There are no label mismatches and no missing
-values, so a sound pipeline must score near 1.0. Alone, a depth-1 stump, a tuned logistic
-regression and a tuned random forest each score exactly 1.000. Placed among the 113
-T2$'$ features, logistic regression scores 0.841 and the random forest 0.857. At this
-width and this number of positive intervals, roughly fourteen percent of even a
-\emph{perfect} signal is lost to dilution. A tier gap of zero cannot be read as an absence
-of information when the apparatus demonstrably cannot fully recover information we put
-there ourselves.
+\paragraph{A perfect feature only survives at 0.86 once we bury it.}
+The leak canary injects the ratio of the adder to its threshold as a feature, when the
+label is by construction that ratio being greater than one. There are no label mismatches
+and no missing values, so any sound pipeline has to score near 1.0 on it. On its own, a
+depth-1 stump, a tuned logistic regression and a tuned random forest each score exactly
+1.000. Put that same feature in among the 113 T2$'$ features and logistic regression gets
+0.841 and the random forest 0.857. So at this width and this number of positives, roughly
+14\% of even a \emph{perfect} signal gets lost to dilution. We do not think a tier gap of
+zero can be read as an absence of information when the apparatus demonstrably cannot fully
+recover information we planted ourselves.
 
-\paragraph{Destroying the confidential data improves the forecast.}
-The shuffle control refits T2$'$ with the confidential block permuted in time, preserving
-each feature's distribution and destroying its alignment. It scores 0.072; the unshuffled
-T2$'$ scores 0.032. Scrambling the bidding record roughly \emph{doubled} out-of-sample
-performance, and 0.072 is close to T1$'$'s 0.076, which is where a model that had learned
-nothing from the confidential block would sit. The block is not inert. It is actively
-misleading: it carries structure that holds in the training window and reverses in the
-test window, and a model that learns that structure is worse off than one that cannot.
-Permutation importance confirms the model leans on it: against a baseline of 0.032,
-shuffling the count of resources submitting an offer alone costs 0.014, and the summed
-positive drop across all 43 confidential features is 0.110.
+\paragraph{Breaking the hidden data makes the forecast better.}
+The shuffle control refits T2$'$ with the hidden block permuted in time, which keeps every
+feature's distribution and destroys its alignment. It scores 0.072. The unshuffled T2$'$
+scores 0.032. Scrambling the bidding record roughly doubled out-of-sample performance, and
+0.072 is close to T1$'$'s 0.076, which is about where a model that learned nothing from the
+hidden block would sit. That is the observation the whole section rests on. The hidden
+block is not inert. It is actively misleading: it carries structure that holds in the
+training window and reverses in the test window, and a model that learns that structure
+ends up worse off than one that cannot see it. Permutation importance confirms the model
+really is leaning on it. Against a baseline of 0.032, shuffling just the count of resources
+submitting an offer costs 0.014, and the summed positive drop across all 43 hidden features
+is 0.110.
 
-\subsection{Is the bidding record reconstructable from public data?}
+\subsection{Can you reconstruct the bidding record from public data?}
 \label{sec:bidding}
 
-The tier ablation is carried by 150 positive intervals, so a null there is weak evidence
-about the bidding record itself. The question underneath is better posed and far better
+The ablation is carried by 150 positive intervals, so a null there is weak evidence about
+the bidding record itself. The question underneath is better posed and much better
 powered: do generators bid similarly under similar conditions? We fit public day-ahead
-forecasts to each confidential feature across all 13,463 operating hours, ninety times
-the evidence the spike study has. Two targets that public forecasts reproduce by
-definition are excluded, leaving 41.
+forecasts to each hidden feature across all 13,463 operating hours, which is ninety times
+the evidence the spike study has. Two targets that public forecasts reproduce by definition
+are excluded, leaving 41.
 
 \begin{figure}[ht]
 \centering
@@ -476,108 +478,110 @@ alone, within the later regime and across the January 2025 change.}
 \label{fig:bidding}
 \end{figure}
 
-Within the later regime the coarse structure of the market is largely inferable: total
-capability reaches 0.93, capacity offered but not awarded 0.90, total capacity awarded
-0.86. Eighteen of 41 features clear 0.5. The fine structure is not: individual rungs of
-the supply stack sit between 0.44 and 0.57. Across the January 2025 change the picture
-collapses. The median falls from 0.26 to 0.11, and 18 of 41 features go to negative
-$R^2$, meaning a model fitted before the change predicts them worse than simply using
-their average. Counting the two conditions together, 17 of 41 features are both
-reconstructable and stable, 17 are neither, and the remainder are mixed.
+Inside the later regime the coarse shape of the market is largely inferable. Total
+capability reaches 0.93, capacity offered but not awarded 0.90, and total capacity awarded
+0.86. Eighteen of 41 features clear 0.5. The fine structure is not inferable: the
+individual rungs of the supply stack sit between 0.44 and 0.57. Across the January 2025
+change the whole thing collapses. The median falls from 0.26 to 0.11, and 18 of 41
+features go to negative $R^2$, meaning a model fitted before the change predicts them
+worse than just using their average. Counting both conditions together, 17 of the 41 are
+reconstructable and stable, 17 are neither, and the rest are mixed.
 
-One feature ties this back to the forecasting result. The count of resources submitting
-an offer is reconstructable at 0.54 within the regime and $-0.95$ across it, and it is
-also the single confidential feature the day-ahead model leans on most. The model's
-most-used hidden variable is one whose relationship to public conditions inverts across
+One feature ties this straight back to the forecasting result. The count of resources
+submitting an offer is reconstructable at 0.54 within the regime and $-0.95$ across it,
+and it is also the single hidden feature the day-ahead model leans on hardest. The
+variable our model uses most is one whose relationship to public conditions flips across
 the break.
 
-\paragraph{What this decomposes into.}
-The two halves of the confidential block fail for opposite reasons, and that is the
-substantive finding of the day-ahead study. What a public observer can infer is
-\textbf{redundant}: being shown the aggregate shape of the day-ahead market adds little
-when public net-load forecasts already imply it. What cannot be inferred is
-\textbf{non-stationary}: genuinely private, but it does not persist in a form that can be
-learned in one year and used in the next.
+\paragraph{What that splits into.}
+The two halves of the hidden block fail for opposite reasons, and we think that is the real
+finding of the day-ahead study. What a public observer can infer is \textbf{redundant}:
+being shown the aggregate shape of the day-ahead market does not add much when public
+net-load forecasts already imply it. What cannot be inferred is \textbf{non-stationary}: it
+is genuinely private, but it does not hold its shape long enough to be learned in one year
+and used in the next.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-Under the preregistered analysis the answer is that we cannot tell: the gaps change sign
-with the forecast horizon, which says something about an overfitting model rather than
-about information. Under logistic regression, the better-specified model here and the only
-one that beats persistence at all, a consistent picture appears.
-$\mathrm{T2}-\mathrm{T0}$ clears zero positively in eight of sixteen cells and negatively
-in none, so the confidential data does carry short-horizon predictive value over a basic
-public baseline. $\mathrm{T3}-\mathrm{T0}$ behaves almost the same way. And
-$\mathrm{T2}-\mathrm{T3}$ clears zero in no cell, in either direction. The hidden data is
-worth something, and essentially all of that value is still there sixty days later. The
-quantity the study was built to estimate, what the delay destroys, is indistinguishable
-from zero everywhere we looked.
+Under the preregistered analysis the answer is that we cannot tell. The gaps change sign
+with the forecast horizon, which says something about an overfitting model and not about
+information. Under logistic regression, which is the better-specified model here and the
+only one that beats persistence at all, a consistent picture shows up.
+$\mathrm{T2}-\mathrm{T0}$ clears zero positively in 8 of 16 cells and negatively in none,
+so the hidden data does carry short-horizon predictive value over a basic public baseline.
+$\mathrm{T3}-\mathrm{T0}$ behaves almost identically. And $\mathrm{T2}-\mathrm{T3}$ clears
+zero in no cell, in either direction. The hidden data is worth something, and essentially
+all of that value is still sitting there 60 days later. The one quantity we built the study
+to estimate, which is what the delay destroys, is indistinguishable from zero everywhere we
+looked.
 
-That revises a conclusion we drew ourselves. An earlier pilot on 2024 data alone found
-$\mathrm{T2}-\mathrm{T0}$ clearing zero while $\mathrm{T3}-\mathrm{T0}$ did not, the
-pattern you would describe as the delay destroying value. The fuller analysis does not
-support that. The pilot was not wrong about its own window; it was underpowered, with 41
-positive intervals against 150 here, and the apparent asymmetry did not survive. We write
-the change down because a preregistered study whose conclusion moves should say so.
+That revises a conclusion we had drawn ourselves. An earlier pilot on 2024 data alone
+found $\mathrm{T2}-\mathrm{T0}$ clearing zero while $\mathrm{T3}-\mathrm{T0}$ did not,
+which is exactly the pattern you would describe as the delay destroying the value. The
+fuller analysis does not support it. The pilot was not wrong about its own window. It was
+underpowered, with 41 positive intervals against 150 here, and the apparent asymmetry
+between T2 and T3 did not survive. We are writing that down because a preregistered study
+whose conclusion moves ought to say so.
 
-\paragraph{The day-ahead study changes what we think the obstacle is.}
-At the bid deadline none of the forty intervals clears zero, yet the information is
-plainly present: in sample the tiers separate 0.31, 0.50, 0.71, and the shuffle control
+\paragraph{The day-ahead study changed what we think the obstacle is.}
+At the bid deadline none of the 40 intervals clears zero, and yet the information is
+plainly there. In sample the tiers separate 0.31, 0.50, 0.71, and the shuffle control
 shows the failure is not neutral, since a model fitted on the scrambled block scores 0.072
-against 0.032 for the real one. Asking why, on ninety times the evidence, splits the
-confidential block in two. What a public observer can already infer is redundant; what
-cannot be inferred is genuinely private but does not persist. If that is right, the
-sixty-day delay is not the binding constraint, and arguing about its length is arguing
-about the wrong variable.
+against 0.032 for the real one. Asking why, on ninety times the evidence, splits the hidden
+block in two. What a public observer can already infer is redundant, and what cannot be
+inferred is genuinely private but does not persist. If that is right then the 60-day delay
+is not the binding constraint, and arguing about its length is arguing about the wrong
+variable.
 
-\paragraph{What this implies about the disclosure policy.}
-Our evidence says the delay is not very costly in predictive terms: what the confidential
-data offers a short-horizon scarcity forecaster is still available when it finally
-arrives. That is close to what \citet{brown2025disclosure} report for Alberta from a
-different direction. The usual framing treats disclosure delay as a dial, where the
-shorter the lag the more value reaches the market; what we measure suggests the dial has
-little to turn. That is not an argument for either setting, since the case for disclosure
-rests on more than forecasting. Disclosure rules exist partly to deter coordination
-\citep{brown2018transparency}, and nothing here speaks to that.
+\paragraph{What this says about the policy.}
+Our evidence says the delay is not very costly in predictive terms, because what the hidden
+data offers a short-horizon scarcity forecaster is still there when it finally shows up.
+That is close to what \citet{brown2025disclosure} report for Alberta, coming at it from a
+different direction. The usual framing treats disclosure delay as a dial, where the shorter
+the lag the more value reaches the market. What we measured suggests the dial does not have
+much to turn. That is not an argument for either setting, because the case for disclosure
+rests on a lot more than forecasting. Disclosure rules exist partly to deter coordination
+\citep{brown2018transparency}, and nothing we did speaks to that at all.
 
 \subsection{Limitations}
 
 \begin{itemize}
-  \item \textbf{The result depends on which model you use}, and that is the most important
-        limitation. The preregistered model and the better-specified model disagree. We
-        report both instead of picking the flattering one, but the positive findings
-        should be read as conditional on the model.
+  \item \textbf{The result depends on which model you use}, and that is the biggest
+        limitation we have. The preregistered model and the better-specified model
+        disagree. We report both instead of picking the flattering one, but the positive
+        findings should be read as conditional on the model.
   \item There are only 150 positive intervals in the test window, and they are not 150
-        independent events: they form 28 separate episodes on 26 days, with a median
-        episode of 25 minutes. The evidence base is thinner than the interval count
-        suggests, which is why the bootstrap resamples whole days.
-  \item One market, one target, eighteen months.
-  \item T0 is narrower than we wanted. ERCOT deletes historical public load, wind, solar
-        and weather after 5 to 31 days; we recovered load, wind and solar from annual
-        archives but found no weather data, so T0 is slightly weaker than a real-time
-        participant's view, which biases $\mathrm{T2}-\mathrm{T0}$ upward.
-  \item The confidential features are published at fifteen-minute cadence against a
-        five-minute target, making T2 a conservative upper bound; T2$'$ is weaker still,
-        for the structural reason in Section~\ref{sec:method_c}.
-  \item The across-regime comparison in Section~\ref{sec:bidding} conflates three things
+        independent events. They are 28 separate episodes on 26 days, with a median
+        episode of 25 minutes. The evidence base is thinner than the interval count makes
+        it look, which is why the bootstrap resamples whole days.
+  \item One market, one target, 18 months.
+  \item T0 is narrower than we wanted it to be. ERCOT deletes historical public load,
+        wind, solar and weather after 5 to 31 days. We got load, wind and solar back out
+        of annual archives but found no weather data at all, so T0 is a bit weaker than a
+        real participant's view, which biases $\mathrm{T2}-\mathrm{T0}$ upward.
+  \item The hidden features are published every 15 minutes against a five-minute target,
+        which makes T2 a conservative upper bound, and T2$'$ is weaker still for the
+        structural reason in Section~\ref{sec:method_c}.
+  \item The across-regime comparison in Section~\ref{sec:bidding} mixes up three things
         this design cannot separate: ERCOT's January 2025 ORDC change, a year of battery
-        and solar buildout, and ordinary drift. The collapse is real, but attributing it
-        specifically to the rule change would go beyond the evidence.
-  \item We reduced the disclosure to system-level aggregates, so we tested whether
-        \emph{the market's} bidding is reconstructable, not whether an individual resource
-        or trading entity bids consistently.
-  \item The honest summary of the day-ahead study is that we could not detect value, not
-        that there is none.
+        and solar buildout, and ordinary drift. The collapse is real, but pinning it
+        specifically on the rule change would be going past our evidence.
+  \item We reduced the disclosure to system-level aggregates, so what we tested is whether
+        \emph{the market's} bidding is reconstructable, not whether any individual
+        resource or trading entity bids consistently.
+  \item The honest summary of the day-ahead half is that we could not detect value, not
+        that there is none there.
 \end{itemize}
 
-\paragraph{Future work.}
-If the obstacle is non-stationarity rather than secrecy, the question is not how much the
-hidden data is worth but how fast its usefulness decays. That is directly measurable:
-refit the mapping at a sequence of lags and watch the skill fall away, giving a half-life
-for bidding behaviour that the sixty-day rule can be compared against. The firm-level
-version is the other obvious next step, since we tested only whether the market as a whole
-is predictable.
+\paragraph{What we would do next.}
+If the obstacle is non-stationarity rather than secrecy, then the interesting question is
+not how much the hidden data is worth but how fast it goes stale. That is directly
+measurable: refit the mapping at a sequence of lags and watch the skill fall off, which
+would give a half-life for bidding behaviour that the 60-day rule could actually be
+compared against. The firm-level version is the other obvious next step, since we collapsed
+everything to system aggregates and so only ever tested whether the market as a whole is
+predictable.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
@@ -625,21 +629,5 @@ Day-ahead market & ERCOT's market for tomorrow's power, closing at 10:00 the pre
 \bottomrule
 \end{tabular}
 \end{table}
-
-\section{Additional material}
-
-The persistence baseline is not a fixed bar. On 2024 data at a one-dollar threshold it
-reaches average precision 0.14 in May, 0.58 in August and 0.80 in November. A month where
-scarcity arrives as a few long, strongly autocorrelated episodes is close to unbeatable; a
-month of short scattered spikes is not. Any study of this kind that omits a persistence
-baseline will overstate what its models achieve, and any study reporting a single test
-window may be reporting a property of that window.
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.8\textwidth]{persistence_by_month.png}
-\caption{How hard the trivial baseline is to beat, month by month.}
-\label{fig:persmonth}
-\end{figure}
 
 \end{document}
